@@ -5,10 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -p . && vite build && tsx scripts/check-dist.ts",
     "preview": "vite preview",
     "test": "vitest run",
-    "encrypt": "tsx scripts/encrypt.ts"
+    "encrypt": "tsx scripts/encrypt.ts",
+    "check-dist": "tsx scripts/check-dist.ts",
+    "qr": "tsx scripts/qr.ts"
   },
   "dependencies": {
     "motion": "^15.0.3",
