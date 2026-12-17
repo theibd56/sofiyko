@@ -4,7 +4,7 @@ export type ScreenId = 'entry' | 'stamp' | 'window' | 'flight' | 'blizzard' | 'd
 export const ORDER: ScreenId[] = ['entry', 'stamp', 'window', 'flight', 'blizzard', 'door'];
 
 export type FlowState = { screen: ScreenId; vault: Vault | null; finaleOnly: boolean };
-export type FlowEvent = { type: 'unlocked'; vault: Vault } | { type: 'next' } | { type: 'restart' } | { type: 'toFinale' };
+export type FlowEvent = { type: 'unlocked'; vault: Vault } | { type: 'next' } | { type: 'restart' } | { type: 'toFinale' } | { type: 'jump'; screen: ScreenId };
 
 export function initialScreen(saved: { date: string | null; finished: boolean }): ScreenId {
   return saved.finished ? 'opened' : 'entry';
@@ -28,5 +28,7 @@ export function flowReducer(s: FlowState, e: FlowEvent): FlowState {
       return s.vault ? { ...s, screen: 'stamp', finaleOnly: false } : s;
     case 'toFinale':
       return s.vault ? { ...s, screen: 'door', finaleOnly: true } : s;
+    case 'jump': // только для разработки (?screen=)
+      return s.vault ? { ...s, screen: e.screen } : s;
   }
 }

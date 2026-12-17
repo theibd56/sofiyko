@@ -1,0 +1,50 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { SceneHandle } from './types';
+
+/**
+ * Создаёт сцену на своём canvas при монтировании, запускает и останавливает её
+ * по active, освобождает при размонтировании. Если сцену создать не удалось
+ * (нет WebGL, ошибка шейдера), показывает fallback.
+ */
+export default function SceneHost<H extends SceneHandle>({ create, active, fallback, onReady, className }: {
+  create: (c: HTMLCanvasElement) => Promise<H>;
+  active: boolean;
+  fallback: ReactNode;
+  onReady?: (h: H) => void;
+  className?: string;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const handle = useRef<H | null>(null);
+  const activeRef = useRef(active);
+  activeRef.current = active;
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    const c = ref.current;
+    if (!c) return;
+    create(c).then(
+      (h) => {
+        if (!alive) { h.dispose(); return; }
+        handle.current = h;
+        onReady?.(h);
+        if (activeRef.current) h.start();
+      },
+      (err) => { console.warn('scene failed', err); if (alive) setFailed(true); },
+    );
+    return () => {
+      alive = false;
+      handle.current?.dispose();
+      handle.current = null;
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const h = handle.current;
+    if (!h) return;
+    if (active) h.start(); else h.stop();
+  }, [active]);
+
+  if (failed) return <>{fallback}</>;
+  return <canvas ref={ref} className={`scene-canvas touch ${className ?? ''}`} />;
+}

@@ -151,3 +151,22 @@ input { font: inherit; }
 .hold-ring { position: absolute; pointer-events: none; transform: rotate(-90deg); }
 .hr-track { fill: none; stroke: rgba(255,220,190,.22); stroke-width: 3; }
 .hr-fill { fill: none; stroke: #ffd9b0; stroke-width: 3.5; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(255,200,140,.8)); }
+
+/* ── сцены ── */
+.scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* ── экран 3 ── */
+.window-screen { background: #d8d0cc; }
+.window-cap { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; font: italic 500 30px/1.15 var(--serif); color: #5b4844; transition: opacity 1s; }
+.window-screen .hint { color: #7d6a66; }
+.ghost { position: absolute; width: 0; height: 0; pointer-events: none; transition: opacity .8s; }
+.ghost i { position: absolute; width: 54px; height: 54px; margin: -27px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,.6), rgba(255,255,255,0) 70%); opacity: 0; }
+.ghost i.on { animation: swipe 2.4s ease-in-out infinite; }
+@keyframes swipe { 0% { transform: translateX(-70px); opacity: 0 } 15% { opacity: 1 } 70% { transform: translateX(70px); opacity: 1 } 100% { transform: translateX(70px); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .ghost i.on { animation: none; opacity: .6; } }
+.btn.dark { color: #4b3a36; background: rgba(255,255,255,.4); border-color: rgba(91,72,68,.3); }
+.frost-fb { position: absolute; inset: 0; background: linear-gradient(#cfc7c3, #e2dbd7); }
+.frost-fb-win { position: absolute; overflow: hidden; box-shadow: 0 0 0 14px #f1ede9, 0 0 0 16px #bdb6b0, 0 12px 40px rgba(0,0,0,.25); }
+.frost-fb-win img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.frost-fb-ice { position: absolute; inset: 0; transition: opacity 1.2s; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  background: rgba(225,234,242,.78) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence baseFrequency='.8' numOctaves='2'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }

@@ -9,6 +9,9 @@ import Opened from './screens/Opened';
 import Stub from './screens/Stub';
 import Entry from './screens/Entry';
 import Stamp from './screens/Stamp';
+import Window from './screens/Window';
+
+const DEV_SCREEN = import.meta.env.DEV ? (new URLSearchParams(location.search).get('screen') as ScreenId | null) : null;
 
 export interface ScreenProps { active: boolean; vault: Vault; onDone: () => void }
 
@@ -41,7 +44,15 @@ export default function App() {
     const v = state.vault;
     switch (id) {
       case 'entry':
-        return <Entry autoDate={saved.date} onUnlocked={(vault) => dispatch({ type: 'unlocked', vault })} />;
+        return (
+          <Entry
+            autoDate={saved.date}
+            onUnlocked={(vault) => {
+              dispatch({ type: 'unlocked', vault });
+              if (DEV_SCREEN) dispatch({ type: 'jump', screen: DEV_SCREEN });
+            }}
+          />
+        );
       case 'opened':
         return (
           <Opened
@@ -54,6 +65,8 @@ export default function App() {
         );
       case 'stamp':
         return <Stamp active={active} onDone={advance} />;
+      case 'window':
+        return v && <Window active={active} vault={v} onDone={advance} />;
       default:
         if (!v) return null;
         return <Stub title={id} onDone={active ? advance : undefined} />;
