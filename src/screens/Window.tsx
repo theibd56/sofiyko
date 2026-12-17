@@ -60,21 +60,30 @@ function FrostFallback({ vault, onRevealed, onTouch }: { vault: Vault; onReveale
   const box = useRef<HTMLDivElement>(null);
   const down = useRef(false);
   const L = windowLayout(innerWidth, innerHeight);
+  const [touchN, setTouchN] = useState(0);
+
+  // самопомощь: 25 с без касаний — дотаивает само
+  useEffect(() => {
+    if (done) return;
+    const id = setTimeout(() => { setDone(true); setTimeout(onRevealed, 1200); }, 25000);
+    return () => clearTimeout(id);
+  }, [touchN, done, onRevealed]);
 
   const add = (e: React.PointerEvent) => {
     if (done) return;
     onTouch();
+    setTouchN((n) => n + 1);
     const r = box.current!.getBoundingClientRect();
     const p = { x: ((e.clientX - r.left) / r.width) * 100, y: ((e.clientY - r.top) / r.height) * 100 };
     setPts((a) => {
       const last = a[a.length - 1];
-      if (last && Math.hypot(last.x - p.x, last.y - p.y) < 6) return a;
+      if (last && Math.hypot(last.x - p.x, last.y - p.y) < 5) return a;
       const n = [...a, p].slice(-40);
-      if (n.length >= 18 && !done) { setDone(true); setTimeout(onRevealed, 1200); }
+      if (n.length >= 14 && !done) { setDone(true); setTimeout(onRevealed, 1200); }
       return n;
     });
   };
-  const mask = pts.map((p) => `radial-gradient(circle at ${p.x}% ${p.y}%, transparent 0 9%, #000 14%)`).join(',') || 'linear-gradient(#000,#000)';
+  const mask = pts.map((p) => `radial-gradient(circle at ${p.x}% ${p.y}%, transparent 0 13%, #000 19%)`).join(',') || 'linear-gradient(#000,#000)';
 
   return (
     <div className="frost-fb touch">

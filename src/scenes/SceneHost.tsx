@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SceneHandle } from './types';
+import { createQualityMonitor } from '../lib/quality';
 
 /**
  * Создаёт сцену на своём canvas при монтировании, запускает и останавливает её
@@ -18,16 +19,19 @@ export default function SceneHost<H extends SceneHandle>({ create, active, fallb
   const activeRef = useRef(active);
   activeRef.current = active;
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     let alive = true;
     const c = ref.current;
     if (!c) return;
-    create(c).then(
+    const noGl = import.meta.env.DEV && new URLSearchParams(location.search).has('nogl');
+    (noGl ? Promise.reject(new Error('?nogl')) : create(c)).then(
       (h) => {
         if (!alive) { h.dispose(); return; }
         handle.current = h;
         onReady?.(h);
+        setReady(true);
         if (activeRef.current) h.start();
       },
       (err) => { console.warn('scene failed', err); if (alive) setFailed(true); },
@@ -44,6 +48,20 @@ export default function SceneHost<H extends SceneHandle>({ create, active, fallb
     if (!h) return;
     if (active) h.start(); else h.stop();
   }, [active]);
+
+  // адаптивное качество: следим за частотой кадров, пока сцена активна
+  useEffect(() => {
+    if (!active || !ready || typeof requestAnimationFrame !== 'function') return;
+    const mon = createQualityMonitor((q) => handle.current?.setQuality(q));
+    let raf = 0, last = 0;
+    const tick = (now: number) => {
+      raf = requestAnimationFrame(tick);
+      if (last && !document.hidden) mon.frame(now - last);
+      last = now;
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [active, ready]);
 
   if (failed) return <>{fallback}</>;
   return <canvas ref={ref} className={`scene-canvas touch ${className ?? ''}`} />;
