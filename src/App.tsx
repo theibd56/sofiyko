@@ -6,13 +6,13 @@ import { flowReducer, initialScreen, initialState, nextScreen, type ScreenId } f
 import { getSavedDate, isFinished, clearAll } from './lib/storage';
 import { openVault, type Vault } from './lib/vault';
 import Opened from './screens/Opened';
-import Stub from './screens/Stub';
 import Entry from './screens/Entry';
 import Stamp from './screens/Stamp';
 import Window from './screens/Window';
 import Flight from './screens/Flight';
 import Blizzard from './screens/Blizzard';
 import VoiceModal from './screens/VoiceModal';
+import Door from './screens/Door';
 
 const DEV_SCREEN = import.meta.env.DEV ? (new URLSearchParams(location.search).get('screen') as ScreenId | null) : null;
 
@@ -75,9 +75,8 @@ export default function App() {
         return v && <Flight active={active} vault={v} onDone={advance} />;
       case 'blizzard':
         return v && <Blizzard active={active} vault={v} onDone={advance} onListen={() => setVoiceOpen(true)} />;
-      default:
-        if (!v) return null;
-        return <Stub title={id} onDone={active ? advance : undefined} />;
+      case 'door':
+        return v && <Door active={active} vault={v} finaleOnly={state.finaleOnly} />;
     }
   };
 
