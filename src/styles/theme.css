@@ -219,3 +219,24 @@ input { font: inherit; }
   background: linear-gradient(150deg, rgba(220,236,255,.75), rgba(160,195,235,.55) 50%, rgba(220,236,255,.7));
   box-shadow: inset 0 0 30px rgba(255,255,255,.6), 0 0 40px rgba(150,190,255,.25); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .ice-fb-wet { position: absolute; left: 50%; top: calc(46% + 100px); width: 240px; height: 30px; margin-left: -120px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40,55,90,.6), transparent); }
+
+/* ── голосовое ── */
+.voice { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(60,80,130,.72), rgba(8,12,26,.92)); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+  padding: calc(var(--sat) + 18px) 24px calc(var(--sab) + 18px); }
+.voice-close { position: absolute; right: 10px; top: calc(var(--sat) + 8px); width: 44px; height: 44px; display: grid; place-items: center; color: rgba(255,255,255,.85); }
+.voice-head { display: flex; align-items: center; gap: 14px; margin-top: 46px; }
+.voice-play { width: 52px; height: 52px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #182340; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
+.voice-bar-wrap { flex: 1; }
+.voice-bar { position: relative; height: 22px; display: flex; align-items: center; cursor: pointer; }
+.voice-bar::before { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgba(255,255,255,.22); }
+.voice-bar-fill { position: absolute; left: 0; height: 4px; border-radius: 2px; background: #fff; }
+.voice-bar-knob { position: absolute; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; }
+.voice-time { font-family: var(--sans); font-size: 12px; color: rgba(255,255,255,.7); font-variant-numeric: tabular-nums; margin-top: 2px; }
+.voice-note { align-self: center; margin-top: 14px; display: inline-flex; gap: 6px; align-items: center; font-family: var(--sans); font-size: 12px; color: #fff; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.14); }
+.voice-lines { position: relative; flex: 1; overflow: hidden; margin-top: 10px;
+  -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 75%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 75%, transparent); }
+.voice-line { font-family: var(--serif); font-weight: 600; font-size: 20px; line-height: 1.25; padding: 9px 0; color: #fff; opacity: .35; transition: opacity .5s, font-size .5s, transform .5s; transform-origin: left center; cursor: pointer; }
+.voice-line.past { opacity: .5; }
+.voice-line.on { opacity: 1; font-size: 26px; }
+.voice-next { display: flex; justify-content: center; padding-top: 10px; }

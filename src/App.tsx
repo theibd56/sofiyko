@@ -12,6 +12,7 @@ import Stamp from './screens/Stamp';
 import Window from './screens/Window';
 import Flight from './screens/Flight';
 import Blizzard from './screens/Blizzard';
+import VoiceModal from './screens/VoiceModal';
 
 const DEV_SCREEN = import.meta.env.DEV ? (new URLSearchParams(location.search).get('screen') as ScreenId | null) : null;
 
@@ -86,6 +87,16 @@ export default function App() {
   return (
     <>
       <Transition layers={layers} />
+      {state.vault && (
+        <VoiceModal
+          open={voiceOpen && state.screen === 'blizzard'}
+          voice={state.vault.voice}
+          duration={state.vault.voiceDuration}
+          lines={state.vault.transcript}
+          onClose={() => setVoiceOpen(false)}
+          onNext={() => { setVoiceOpen(false); advance(); }}
+        />
+      )}
       <Grain />
     </>
   );
