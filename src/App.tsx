@@ -8,6 +8,7 @@ import { openVault, type Vault } from './lib/vault';
 import Opened from './screens/Opened';
 import Stub from './screens/Stub';
 import Entry from './screens/Entry';
+import Stamp from './screens/Stamp';
 
 export interface ScreenProps { active: boolean; vault: Vault; onDone: () => void }
 
@@ -51,6 +52,8 @@ export default function App() {
             onRestart={() => dispatch({ type: 'restart' })}
           />
         );
+      case 'stamp':
+        return <Stamp active={active} onDone={advance} />;
       default:
         if (!v) return null;
         return <Stub title={id} onDone={active ? advance : undefined} />;
