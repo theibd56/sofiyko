@@ -6,7 +6,7 @@ describe('dateMask', () => {
     expect(maskDate('08062026')).toBe('08.06.2026');
     expect(maskDate('0806')).toBe('08.06');
     expect(maskDate('08.0')).toBe('08.0');
-    expect(maskDate('0a8b0626202699')).toBe('08.06.2026');
+    expect(maskDate('0a8b06x2026999')).toBe('08.06.2026');
     expect(maskDate('')).toBe('');
   });
   it('checks completeness', () => {
