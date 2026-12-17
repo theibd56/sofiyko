@@ -50,4 +50,9 @@ describe('openVault', () => {
     }));
     expect(await openVault('08.06.2026')).toEqual({ ok: false, reason: 'network' });
   }, 20000);
+  it('says insecure (not network, not wrong-date) when WebCrypto is unavailable, e.g. http on a LAN address', async () => {
+    vi.stubGlobal('fetch', mockFs());
+    vi.stubGlobal('crypto', { getRandomValues: crypto.getRandomValues.bind(crypto) });
+    expect(await openVault('08.06.2026')).toEqual({ ok: false, reason: 'insecure' });
+  });
 });

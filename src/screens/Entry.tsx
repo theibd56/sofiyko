@@ -6,7 +6,7 @@ import { openVault, type Vault } from '../lib/vault';
 import { saveDate, clearAll } from '../lib/storage';
 import Parcel, { Label } from '../ui/Parcel';
 
-type Phase = 'input' | 'checking' | 'network' | 'success';
+type Phase = 'input' | 'checking' | 'network' | 'insecure' | 'success';
 
 export default function Entry({ onUnlocked, autoDate }: { onUnlocked: (v: Vault) => void; autoDate: string | null }) {
   const [value, setValue] = useState('');
@@ -29,6 +29,8 @@ export default function Entry({ onUnlocked, autoDate }: { onUnlocked: (v: Vault)
       setTimeout(() => onUnlocked(r.vault), 1200);
     } else if (r.reason === 'network') {
       setPhase('network');
+    } else if (r.reason === 'insecure') {
+      setPhase('insecure');
     } else {
       if (auto) { clearAll(); setAuto(false); setPhase('input'); return; }
       setErrors((e) => e + 1);
@@ -95,6 +97,9 @@ export default function Entry({ onUnlocked, autoDate }: { onUnlocked: (v: Vault)
             <motion.span key={errors} className="entry-hint" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
               {hint}
             </motion.span>
+          )}
+          {phase === 'insecure' && (
+            <div className="entry-net"><span>{TEXT.entryInsecure}</span></div>
           )}
           {phase === 'network' && (
             <div className="entry-net">

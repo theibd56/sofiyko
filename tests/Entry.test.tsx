@@ -54,4 +54,12 @@ describe('Entry', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
     await waitFor(() => expect(onUnlocked).toHaveBeenCalledWith(vault), { timeout: 3000 });
   });
+  it('insecure page: says to open by https, keeps the saved date, no wrong-date hint', async () => {
+    openVault.mockResolvedValue({ ok: false, reason: 'insecure' });
+    localStorage.setItem('posylka.date', '08.06.2026');
+    render(<Entry onUnlocked={vi.fn()} autoDate="08.06.2026" />);
+    await screen.findByText(TEXT.entryInsecure);
+    expect(localStorage.getItem('posylka.date')).toBe('08.06.2026');
+    expect(screen.queryByText(TEXT.entryHints[0])).toBeNull();
+  });
 });

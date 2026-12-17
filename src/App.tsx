@@ -31,7 +31,7 @@ export default function App() {
     setOpenedError(false);
     const r = await openVault(saved.date);
     if (r.ok) dispatch({ type: 'unlocked', vault: r.vault });
-    else if (r.reason === 'network') setOpenedError(true);
+    else if (r.reason === 'network' || r.reason === 'insecure') setOpenedError(true);
     else { clearAll(); location.reload(); }
   }, [saved.date]);
   useEffect(() => { if (state.screen === 'opened') void loadSaved(); }, []); // eslint-disable-line react-hooks/exhaustive-deps

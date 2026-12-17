@@ -12,7 +12,7 @@ export interface Vault {
   phrases: string[];
   certificate: Certificate;
 }
-export type VaultResult = { ok: true; vault: Vault } | { ok: false; reason: 'wrong-date' | 'network' };
+export type VaultResult = { ok: true; vault: Vault } | { ok: false; reason: 'wrong-date' | 'network' | 'insecure' };
 
 export type VaultFile = 'data' | 'photo' | 'voice' | 'barcode';
 export interface Manifest {
@@ -39,6 +39,8 @@ async function bytes(url: string, meta?: { size?: number; sha256?: string }): Pr
 }
 
 export async function openVault(date: string, base = '/vault/'): Promise<VaultResult> {
+  // WebCrypto есть только на https и localhost; по http://192.168… его нет вовсе
+  if (!globalThis.crypto?.subtle) return { ok: false, reason: 'insecure' };
   try {
     const manifest = JSON.parse(new TextDecoder().decode(await bytes(base + 'manifest.json'))) as Manifest;
     const dataMeta = manifest.files.data;
