@@ -7,6 +7,7 @@ import { getSavedDate, isFinished, clearAll } from './lib/storage';
 import { openVault, type Vault } from './lib/vault';
 import Opened from './screens/Opened';
 import Stub from './screens/Stub';
+import Entry from './screens/Entry';
 
 export interface ScreenProps { active: boolean; vault: Vault; onDone: () => void }
 
@@ -39,7 +40,7 @@ export default function App() {
     const v = state.vault;
     switch (id) {
       case 'entry':
-        return <Stub title={TEXT.entryTitle} />;
+        return <Entry autoDate={saved.date} onUnlocked={(vault) => dispatch({ type: 'unlocked', vault })} />;
       case 'opened':
         return (
           <Opened
