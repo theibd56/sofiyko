@@ -17,23 +17,31 @@ export default function Stamp({ active = true, onDone }: { active?: boolean; onD
 
   const hold = useHold(1200, { autoAfterMs: 10000, enabled: active && phase === 'hold', onDone: () => setPhase('slam') });
 
+  // жив ли экран: сбрасывается только при размонтировании, а не при смене phase
+  // (раньше смена phase на 'printed' обрывала цепочку, и коробка не уезжала)
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+
   useEffect(() => {
     if (phase !== 'slam') return;
-    let alive = true;
+    const alive = mounted;
+    // шаги идут по таймерам: анимация может оборваться, а путь дальше обязан продолжиться
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     (async () => {
-      await stampCtl.start({ y: slamY(), scale: 0.96, transition: { duration: 0.12, ease: 'easeIn' } });
-      if (!alive) return;
+      void stampCtl.start({ y: slamY(), scale: 0.96, transition: { duration: 0.12, ease: 'easeIn' } });
+      await wait(130);
+      if (!alive.current) return;
       void sceneCtl.start({ x: [0, -4, 3, -2, 0], y: [0, 3, -2, 1, 0], transition: { duration: 0.25 } });
       if ('vibrate' in navigator) try { navigator.vibrate(30); } catch { /* iOS */ }
       setPhase('printed');
-      await stampCtl.start({ y: -260, x: 120, rotate: 18, opacity: 0, transition: { duration: 0.7, delay: 0.25, ease: [0.3, 0, 0.2, 1] } });
-      await new Promise((r) => setTimeout(r, 700));
-      if (!alive) return;
+      void stampCtl.start({ y: -260, x: 120, rotate: 18, opacity: 0, transition: { duration: 0.7, delay: 0.25, ease: [0.3, 0, 0.2, 1] } });
+      await wait(950 + 700);
+      if (!alive.current) return;
       setPhase('leave');
-      await sceneCtl.start({ x: '-120vw', rotate: -6, transition: { duration: 0.9, ease: [0.5, 0, 0.75, 0] } });
-      if (alive) onDone();
+      void sceneCtl.start({ x: '-120vw', rotate: -6, transition: { duration: 0.9, ease: [0.5, 0, 0.75, 0] } });
+      await wait(900);
+      if (alive.current) onDone();
     })();
-    return () => { alive = false; };
   }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // насколько опустить штамп, чтобы резина легла в центр крышки
@@ -81,7 +89,7 @@ export default function Stamp({ active = true, onDone }: { active?: boolean; onD
           ref={stampRef}
           className="rubber-stamp"
           animate={stampCtl}
-          style={{ y: phase === 'hold' ? p * 22 : undefined, scale: phase === 'hold' ? 1 - p * 0.03 : undefined }}
+          style={phase === 'hold' ? { y: p * 22, scale: 1 - p * 0.03 } : undefined}
         >
           <div className="rs-knob" />
           <div className="rs-neck" />
