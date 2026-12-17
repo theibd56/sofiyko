@@ -1,0 +1,14 @@
+{
+  "salt": "z6QNju0B+7fSIa5JdzdZaQ==",
+  "iterations": 300000,
+  "files": {
+    "data": {
+      "iv": "g7DG6ZRbJHyT6iPK",
+      "type": "application/json"
+    },
+    "photo": {
+      "iv": "l4++wb4IknXcs/gQ",
+      "type": "image/svg+xml"
+    }
+  }
+}
