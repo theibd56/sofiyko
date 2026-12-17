@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { TEXT } from '../config';
 import { fmtCountdown } from '../lib/lock';
-import { saveCard } from '../lib/saveCard';
+import { renderCard, saveCard } from '../lib/saveCard';
 import type { Certificate as Cert } from '../lib/vault';
 
 export default function Certificate({ cert, unlocked, msLeft, test }: { cert: Cert; unlocked: boolean; msLeft: number; test: boolean }) {
@@ -42,6 +42,13 @@ function Locked({ msLeft, amount }: { msLeft: number; amount: number }) {
 
 function Open({ cert }: { cert: Cert }) {
   const [saving, setSaving] = useState(false);
+  // рисуем картинку заранее, чтобы «Сохранить» открыл меню iOS прямо в жесте нажатия
+  const [png, setPng] = useState<Blob | null>(null);
+  useEffect(() => {
+    let alive = true;
+    renderCard(cert).then((b) => { if (alive) setPng(b); }, () => {});
+    return () => { alive = false; };
+  }, [cert]);
   return (
     <motion.div className="cert-card" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <CardHead amount={cert.amount} />
@@ -51,7 +58,11 @@ function Open({ cert }: { cert: Cert }) {
       <button
         className="btn cert-save"
         disabled={saving}
-        onClick={async () => { setSaving(true); await saveCard(cert, 'zolotoe-yabloko.png'); setSaving(false); }}
+        onClick={async () => {
+          setSaving(true);
+          await saveCard(png ?? (await renderCard(cert)), 'zolotoe-yabloko.png').catch(() => {});
+          setSaving(false);
+        }}
       >
         {TEXT.save}
       </button>

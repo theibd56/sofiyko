@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { meltStep } from '../lib/melt';
 import { canvasTex, dropsTexture } from './frost';
-import { makeCanvas, prefersReducedMotion, type Quality, type SceneHandle } from './types';
+import { makeCanvas, prefersReducedMotion, type Quality, type SceneHandle, verifyGl } from './types';
 
 const MAXR = 8;   // капли, бегущие по льду
 const MAXF = 8;   // капли в падении
@@ -220,7 +220,7 @@ export async function createIceScene(canvas: HTMLCanvasElement, opts: { onMelted
   const geo = new THREE.PlaneGeometry(2, 2);
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   scene.add(new THREE.Mesh(geo, mat));
-  renderer.compile(scene, cam);
+  try { verifyGl(renderer, scene, cam); } catch (e) { renderer.dispose(); throw e; }
 
   let W = 1, H = 1;
   const layout = () => {

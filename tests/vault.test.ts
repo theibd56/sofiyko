@@ -40,4 +40,14 @@ describe('openVault', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404 }) as Response));
     expect(await openVault('08.06.2026')).toEqual({ ok: false, reason: 'network' });
   });
+  it('says network (not wrong-date) for a truncated or damaged data.bin', async () => {
+    const real = mockFs();
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const r = await real(url);
+      if (!url.endsWith('data.bin')) return r;
+      const ab = (await r.arrayBuffer()).slice(0, 40);
+      return { ok: true, status: 200, arrayBuffer: async () => ab } as unknown as Response;
+    }));
+    expect(await openVault('08.06.2026')).toEqual({ ok: false, reason: 'network' });
+  }, 20000);
 });

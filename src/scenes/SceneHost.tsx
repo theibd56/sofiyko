@@ -25,11 +25,20 @@ export default function SceneHost<H extends SceneHandle>({ create, active, fallb
     let alive = true;
     const c = ref.current;
     if (!c) return;
+    // Safari может отобрать контекст при нехватке памяти: тогда показываем CSS-версию
+    const onLost = (e: Event) => {
+      e.preventDefault();
+      console.warn('webgl context lost');
+      handle.current?.dispose();
+      handle.current = null;
+      if (alive) setFailed(true);
+    };
     const noGl = import.meta.env.DEV && new URLSearchParams(location.search).has('nogl');
     (noGl ? Promise.reject(new Error('?nogl')) : create(c)).then(
       (h) => {
         if (!alive) { h.dispose(); return; }
         handle.current = h;
+        c.addEventListener('webglcontextlost', onLost);
         onReady?.(h);
         setReady(true);
         if (activeRef.current) h.start();
@@ -38,6 +47,7 @@ export default function SceneHost<H extends SceneHandle>({ create, active, fallb
     );
     return () => {
       alive = false;
+      c.removeEventListener('webglcontextlost', onLost);
       handle.current?.dispose();
       handle.current = null;
     };

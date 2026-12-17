@@ -37,15 +37,28 @@ export async function renderCard(cert: Certificate): Promise<Blob> {
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('blob'))), 'image/png'));
 }
 
-export async function saveCard(cert: Certificate, filename: string): Promise<'shared' | 'downloaded' | 'failed'> {
+/**
+ * Делится готовой картинкой. Blob рисуется заранее (renderCard при показе карточки):
+ * iOS открывает меню «Поделиться» только пока жив жест нажатия, поэтому до
+ * navigator.share здесь нет ни одного await.
+ */
+export function saveCard(blob: Blob, filename: string): Promise<'shared' | 'downloaded' | 'failed'> {
   try {
-    const blob = await renderCard(cert);
     const file = new File([blob], filename, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) {
-      try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) {
-        if ((e as Error).name === 'AbortError') return 'shared';
-      }
+      return navigator.share({ files: [file] }).then(
+        () => 'shared' as const,
+        (e: Error) => (e?.name === 'AbortError' ? 'shared' as const : download(blob, filename)),
+      );
     }
+    return Promise.resolve(download(blob, filename));
+  } catch {
+    return Promise.resolve('failed');
+  }
+}
+
+function download(blob: Blob, filename: string): 'downloaded' | 'failed' {
+  try {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = filename;

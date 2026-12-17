@@ -44,7 +44,8 @@ for (const name of ['data', 'photo', 'voice', 'barcode'] as VaultFile[]) {
   if (name === 'data') plain = new TextEncoder().encode(JSON.stringify(JSON.parse(new TextDecoder().decode(plain))));
   const { iv, cipher } = await encrypt(key, plain);
   writeFileSync(join(out, `${name}.bin`), cipher);
-  manifest.files[name] = { iv: b64.enc(iv), type: TYPES[extname(path).toLowerCase()] };
+  const sha256 = Buffer.from(await globalThis.crypto.subtle.digest('SHA-256', cipher as BufferSource)).toString('hex');
+  manifest.files[name] = { iv: b64.enc(iv), type: TYPES[extname(path).toLowerCase()], size: cipher.length, sha256 };
   console.log(`${name}: ${path.slice(root.length + 1)} → vault/${name}.bin (${cipher.length} B)`);
 }
 writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifest, null, 2));

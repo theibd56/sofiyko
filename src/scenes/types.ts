@@ -1,3 +1,4 @@
+import type { Camera, Object3D, WebGLRenderer } from 'three';
 export type Quality = 'high' | 'low';
 export interface SceneHandle { start(): void; stop(): void; dispose(): void; setQuality(q: Quality): void }
 
@@ -32,3 +33,23 @@ export async function coverCanvas(src: string, w: number, h: number, focus = { x
 
 export const prefersReducedMotion = () =>
   typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+
+/**
+ * three.js не бросает исключение, если шейдер не собрался: только пишет в консоль
+ * и рисует чёрное. Собираем и рисуем один кадр, и если что-то не так, бросаем,
+ * чтобы SceneHost показал CSS-версию.
+ */
+export function verifyGl(renderer: WebGLRenderer, scene: Object3D, camera: Camera): void {
+  let bad = false;
+  const prev = renderer.debug.onShaderError;
+  renderer.debug.onShaderError = (...a: unknown[]) => { bad = true; console.error('shader error', ...a.slice(3)); };
+  try {
+    renderer.compile(scene, camera);
+    renderer.render(scene, camera);
+  } finally {
+    renderer.debug.onShaderError = prev;
+  }
+  const notRunnable = (renderer.info.programs ?? []).some((p) => (p as { diagnostics?: { runnable: boolean } }).diagnostics?.runnable === false);
+  if (bad || notRunnable || renderer.getContext().isContextLost()) throw new Error('webgl: shader or context failure');
+}

@@ -6,7 +6,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { prefersReducedMotion, type Quality, type SceneHandle } from './types';
+import { createSelfHelp } from '../lib/selfHelp';
+import { prefersReducedMotion, type Quality, type SceneHandle, verifyGl } from './types';
 
 const V = THREE.Vector3;
 const ease = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t * t * (3 - 2 * t));
@@ -372,7 +373,7 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
   /* касания */
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane();
   let grab: { t: Tail; i: number; start: THREE.Vector3 } | null = null;
-  let pull = 0, pullSide = 1, untieT = -1, idle = 0, boxOpenSent = false;
+  let pull = 0, pullSide = 1, untieT = -1, boxOpenSent = false;
   const setNdc = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / W) * 2 - 1, -((e.clientY - r.top) / H) * 2 + 1);
@@ -407,10 +408,11 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
     opts.onUntied();
   };
   const onDown = (e: PointerEvent) => {
-    idle = 0; opts.onTouch?.(); setNdc(e);
+    setNdc(e);
     if (untieT >= 0) return;
     const hit = pickTail(e);
     if (hit) {
+      help.progress(); opts.onTouch?.();
       try { canvas.setPointerCapture(e.pointerId); } catch { /* синтетика */ }
       const { t, i } = hit;
       const n = new V(); camera.getWorldDirection(n).negate();
@@ -423,7 +425,7 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
   };
   const onMove = (e: PointerEvent) => {
     if (!grab) return;
-    idle = 0; opts.onTouch?.(); setNdc(e);
+    help.progress(); opts.onTouch?.(); setNdc(e);
     const hitP = new V();
     if (!ray.ray.intersectPlane(plane, hitP)) return;
     hitP.y = Math.max(hitP.y, 0.03);
@@ -445,10 +447,10 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
 
   /* шаг симуляции */
   let acc = 0, time = 0;
-  const autoAfter = opts.autoUntieAfter ?? 20;
+  const help = createSelfHelp(opts.autoUntieAfter ?? 20);
   const update = (dt: number, withSparks: boolean) => {
-    time += dt; idle += dt;
-    if (untieT < 0 && !grab && idle > autoAfter) untie();
+    time += dt;
+    if (untieT < 0 && !grab && help.tick(dt)) untie();
     sway.vz += (-40 * sway.z - 4.5 * sway.vz) * dt;
     sway.vx += (-40 * sway.x - 4.5 * sway.vx) * dt;
     sway.z += sway.vz * dt; sway.x += sway.vx * dt;
@@ -511,7 +513,7 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
   };
   updateLoops(0); tails.forEach((t) => t.render());
   camera.position.copy(camPos); camera.lookAt(camTarget);
-  renderer.compile(scene, camera);
+  try { verifyGl(renderer, scene, camera); } catch (e) { renderer.dispose(); throw e; }
 
   return {
     tailPoint() {

@@ -4,7 +4,7 @@
  * иней медленно нарастает обратно; после ~1/3 стёртого центра дотаивает сам.
  */
 import * as THREE from 'three';
-import { coverCanvas, makeCanvas, prefersReducedMotion, type Quality, type SceneHandle } from './types';
+import { coverCanvas, makeCanvas, prefersReducedMotion, type Quality, type SceneHandle, verifyGl } from './types';
 
 export const ASPECT = 1.45; // высота окна / ширина
 const MW = 384, MH = Math.round(384 * ASPECT);
@@ -202,7 +202,7 @@ export async function createFrostScene(canvas: HTMLCanvasElement, opts: FrostOpt
   const geo = new THREE.PlaneGeometry(2, 2);
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   scene.add(new THREE.Mesh(geo, mat));
-  renderer.compile(scene, cam);
+  try { verifyGl(renderer, scene, cam); } catch (e) { renderer.dispose(); throw e; }
 
   let W = 0, H = 0, L = windowLayout(1, 1);
   const layout = () => {

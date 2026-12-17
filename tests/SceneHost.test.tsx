@@ -28,4 +28,12 @@ describe('SceneHost', () => {
     await waitFor(() => expect(h.dispose).toHaveBeenCalledTimes(1));
     expect(h.start).not.toHaveBeenCalled();
   });
+  it('switches to the fallback when the WebGL context is lost later', async () => {
+    const h = handle();
+    const { container } = render(<SceneHost create={() => Promise.resolve(h)} active fallback={<p>запасной</p>} />);
+    await waitFor(() => expect(h.start).toHaveBeenCalled());
+    container.querySelector('canvas')!.dispatchEvent(new Event('webglcontextlost'));
+    expect(await screen.findByText('запасной')).toBeInTheDocument();
+    expect(h.dispose).toHaveBeenCalledTimes(1);
+  });
 });

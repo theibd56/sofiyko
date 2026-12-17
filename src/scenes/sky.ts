@@ -3,7 +3,7 @@
  * Посылка летит «вверх», облака плывут сверху вниз; к концу густеют и идёт снег.
  */
 import * as THREE from 'three';
-import { prefersReducedMotion, type Quality, type SceneHandle } from './types';
+import { prefersReducedMotion, type Quality, type SceneHandle, verifyGl } from './types';
 
 const FRAG = /* glsl */ `
 precision highp float;
@@ -93,7 +93,7 @@ export async function createSkyScene(canvas: HTMLCanvasElement): Promise<SkyHand
   const mesh = new THREE.Mesh(geo, mat);
   const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   scene.add(mesh);
-  renderer.compile(scene, cam);
+  try { verifyGl(renderer, scene, cam); } catch (e) { renderer.dispose(); throw e; }
 
   const layout = () => {
     const W = canvas.clientWidth || innerWidth, H = canvas.clientHeight || innerHeight;
