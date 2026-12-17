@@ -11,6 +11,7 @@ import Entry from './screens/Entry';
 import Stamp from './screens/Stamp';
 import Window from './screens/Window';
 import Flight from './screens/Flight';
+import Blizzard from './screens/Blizzard';
 
 const DEV_SCREEN = import.meta.env.DEV ? (new URLSearchParams(location.search).get('screen') as ScreenId | null) : null;
 
@@ -21,6 +22,7 @@ export default function App() {
   const [state, dispatch] = useReducer(flowReducer, initialScreen(saved), initialState);
   const [pending, setPending] = useState<ScreenId | null>(null);
   const [openedError, setOpenedError] = useState(false);
+  const [voiceOpen, setVoiceOpen] = useState(false);
 
   // повторный заход после финала: расшифровываем по сохранённой дате в фоне
   const loadSaved = useCallback(async () => {
@@ -70,6 +72,8 @@ export default function App() {
         return v && <Window active={active} vault={v} onDone={advance} />;
       case 'flight':
         return v && <Flight active={active} vault={v} onDone={advance} />;
+      case 'blizzard':
+        return v && <Blizzard active={active} vault={v} onDone={advance} onListen={() => setVoiceOpen(true)} />;
       default:
         if (!v) return null;
         return <Stub title={id} onDone={active ? advance : undefined} />;
