@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Иней — прототип</title>
+<meta name="claude:search" content="Черновой прототип: иллюминатор самолёта, затянутый инеем. Пальцем стирают иней, остаются мокрые края, капли конденсата и подтёки, сквозь стекло проступает фото. Интерактивная новогодняя открытка на WebGL-шейдере.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Inter:wght@500&display=swap" rel="stylesheet">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#cfc7c3;touch-action:none;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  canvas{position:fixed;inset:0;display:block}
+  .cap{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 7vh);text-align:center;pointer-events:none;
+    font:italic 500 28px/1.15 'Cormorant Garamond',Georgia,serif;color:#5b4844;transition:opacity 1s}
+  .hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 3.2vh);text-align:center;pointer-events:none;
+    font:500 12px Inter,system-ui,sans-serif;letter-spacing:.12em;color:#7d6a66;opacity:0;transition:opacity .8s}
+  .hint.on{opacity:1}
+  #ghost{position:fixed;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;pointer-events:none;opacity:0;
+    background:radial-gradient(circle,rgba(255,255,255,.55),rgba(255,255,255,0) 70%)}
+  #ghost.on{animation:swipe 2.4s ease-in-out infinite}
+  @keyframes swipe{0%{transform:translateX(-70px);opacity:0}15%{opacity:1}70%{transform:translateX(70px);opacity:1}100%{transform:translateX(70px);opacity:0}}
+  #again{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 3vh);opacity:0;pointer-events:none;
+    font:500 13px Inter,system-ui,sans-serif;color:#5b4844;background:rgba(255,255,255,.35);border:1px solid rgba(91,72,68,.25);
+    border-radius:22px;padding:11px 22px;transition:opacity 1s}
+  #again.on{opacity:1;pointer-events:auto}
+  #fps{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:8px;font:11px ui-monospace,monospace;color:#0005;pointer-events:none}
+  #load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#7d6a66;font:500 13px Inter,system-ui,sans-serif}
+  @media (prefers-reduced-motion:reduce){#ghost.on{animation:none;opacity:.6}}
+</style>
+</head>
+<body>
+<div id="load">Иллюминатор замерзает…</div>
+<div class="cap" id="cap">Протри окошко.<br>Там мы.</div>
+<div class="hint" id="hint">проведи пальцем по стеклу</div>
+<div id="ghost"></div>
+<button id="again">ещё раз</button>
+<div id="fps"></div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+{
+const $ = id => document.getElementById(id);
+const R = Math.random;
+const clamp01 = t => Math.min(1, Math.max(0, t));
+
+/* ---------- textures ---------- */
+const ASPECT = 1.45;                 // window height / width
+function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+
+// placeholder "photo": warm evening sea, the real photo goes here later
+const photoC = makeCanvas(1024, Math.round(1024 * ASPECT));
+{
+  const g = photoC.getContext('2d'), w = photoC.width, h = photoC.height, hz = h * .58;
+  let gr = g.createLinearGradient(0, 0, 0, hz);
+  gr.addColorStop(0, '#46557f'); gr.addColorStop(.45, '#b97a84'); gr.addColorStop(.8, '#f2a070'); gr.addColorStop(1, '#ffd49a');
+  g.fillStyle = gr; g.fillRect(0, 0, w, hz);
+  gr = g.createLinearGradient(0, hz, 0, h);
+  gr.addColorStop(0, '#d98a66'); gr.addColorStop(.25, '#6c5a76'); gr.addColorStop(1, '#262a44');
+  g.fillStyle = gr; g.fillRect(0, hz, w, h - hz);
+  const sun = g.createRadialGradient(w * .55, hz - 40, 0, w * .55, hz - 40, 260);
+  sun.addColorStop(0, 'rgba(255,240,200,1)'); sun.addColorStop(.18, 'rgba(255,215,150,.9)'); sun.addColorStop(1, 'rgba(255,180,120,0)');
+  g.fillStyle = sun; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 260; i++) {
+    const y = hz + 6 + R() ** 1.6 * (h - hz), ww = (20 + R() * 120) * (1 - (y - hz) / (h - hz) * .5);
+    g.fillStyle = `rgba(255,${190 + R() * 50 | 0},140,${.05 + R() * .25 * (1 - (y - hz) / (h - hz))})`;
+    g.fillRect(w * .55 - ww / 2 + (R() - .5) * 260, y, ww, 2 + R() * 3);
+  }
+  for (let i = 0; i < 60; i++) {
+    const x = R() * w, y = hz * (.55 + R() * .5), r = 6 + R() * 26;
+    const b = g.createRadialGradient(x, y, 0, x, y, r);
+    b.addColorStop(0, `rgba(255,${200 + R() * 55 | 0},170,.5)`); b.addColorStop(1, 'rgba(255,220,180,0)');
+    g.fillStyle = b; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  g.fillStyle = 'rgba(255,255,255,.55)'; g.font = 'italic 54px Georgia, serif'; g.textAlign = 'center';
+  g.fillText('здесь будет ваше фото', w / 2, h * .82);
+}
+
+// frost: white crystals on black, used as density
+const frostC = makeCanvas(1024, 1024);
+{
+  const g = frostC.getContext('2d'), S = 1024;
+  g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < 1400; i++) {
+    const x = R() * S, y = R() * S, r = 10 + R() * 70;
+    const b = g.createRadialGradient(x, y, 0, x, y, r);
+    b.addColorStop(0, `rgba(255,255,255,${.03 + R() * .05})`); b.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = b; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  g.lineCap = 'round';
+  function branch(x, y, a, len, depth) {
+    const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
+    g.strokeStyle = `rgba(255,255,255,${.18 + depth * .1 + R() * .15})`;
+    g.lineWidth = .5 + depth * .45;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke();
+    if (depth <= 0) return;
+    const k = 3;
+    for (let i = 1; i <= k; i++) {
+      const t = i / (k + 1), bx = x + (x2 - x) * t, by = y + (y2 - y) * t, l = len * (.28 + R() * .22) * (1 - t * .4);
+      branch(bx, by, a + Math.PI / 3 + (R() - .5) * .2, l, depth - 1);
+      branch(bx, by, a - Math.PI / 3 + (R() - .5) * .2, l, depth - 1);
+    }
+  }
+  for (let i = 0; i < 150; i++) {
+    const x = R() * S, y = R() * S, a = R() * Math.PI * 2;
+    branch(x, y, a, 40 + R() * 130, 3);
+  }
+  for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(255,255,255,${R() * .35})`; const s = R() < .9 ? 1 : 2; g.fillRect(R() * S, R() * S, s, s); }
+}
+
+// condensation drops: normal map (rg) + coverage (b)
+const dropsC = makeCanvas(512, 512);
+{
+  const g = dropsC.getContext('2d'), S = 512, img = g.createImageData(S, S), d = img.data;
+  for (let i = 0; i < S * S; i++) { d[i * 4] = 128; d[i * 4 + 1] = 128; d[i * 4 + 2] = 0; d[i * 4 + 3] = 255; }
+  for (let n = 0; n < 1300; n++) {
+    const r = R() < .9 ? 1.2 + R() * 3 : 4 + R() * 5, cx = R() * S, cy = R() * S;
+    for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) {
+      const dx = (x - cx) / r, dy = (y - cy) / r, dd = dx * dx + dy * dy;
+      if (dd > 1) continue;
+      const px = ((y % S + S) % S) * S + ((x % S + S) % S);
+      d[px * 4] = 128 + dx * 120; d[px * 4 + 1] = 128 - dy * 120; d[px * 4 + 2] = 255 * Math.min(1, (1 - dd) * 3);
+    }
+  }
+  g.putImageData(img, 0, 0);
+}
+
+// wipe mask (white = clear glass)
+const MW = 384, MH = Math.round(384 * ASPECT);
+const maskC = makeCanvas(MW, MH), mg = maskC.getContext('2d');
+mg.fillStyle = '#000'; mg.fillRect(0, 0, MW, MH);
+
+/* ---------- renderer ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+document.body.insertBefore(renderer.domElement, $('cap'));
+$('load').remove();
+
+function tex(c, data, repeat, mip = true) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.generateMipmaps = mip;
+  t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter;
+  return t;
+}
+const tPhoto = tex(photoC, true, false), tFrost = tex(frostC, true, true), tDrops = tex(dropsC, true, true, false);
+const tMask = tex(maskC, true, false, false);
+
+const MAXR = 8;
+const uniforms = {
+  uRes: { value: new THREE.Vector2() }, uWin: { value: new THREE.Vector4() }, uRad: { value: 0 },
+  uTime: { value: 0 }, uReveal: { value: 0 }, uAspect: { value: ASPECT },
+  uPhoto: { value: tPhoto }, uFrost: { value: tFrost }, uDrops: { value: tDrops }, uMask: { value: tMask },
+  uRun: { value: Array.from({ length: MAXR }, () => new THREE.Vector3()) }
+};
+const mat = new THREE.ShaderMaterial({
+  uniforms,
+  vertexShader: `void main(){ gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: /* glsl */`
+    precision highp float;
+    uniform vec2 uRes; uniform vec4 uWin; uniform float uRad, uTime, uReveal, uAspect;
+    uniform sampler2D uPhoto, uFrost, uDrops, uMask;
+    uniform vec3 uRun[${MAXR}];
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float sdRound(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
+    void main(){
+      vec2 px = gl_FragCoord.xy;
+      vec2 p = px - uWin.xy;
+      float d = sdRound(p, uWin.zw, uRad);
+      float bez = uWin.z * .22;
+
+      // cabin wall
+      vec2 suv = px / uRes;
+      vec3 wall = mix(vec3(.74,.69,.68), vec3(.88,.85,.83), suv.y);
+      wall *= .97 + .03 * hash(floor(px * .5));
+      float ao = exp(-max(d - bez, 0.) / (uWin.z * .12));
+      wall *= 1. - .28 * ao;
+
+      // bezel: rounded plastic lip
+      float t = clamp(d / bez, 0., 1.);
+      vec2 dir = normalize(p + 1e-4);
+      float lit = dot(dir, normalize(vec2(-.35, .9)));
+      vec3 plastic = vec3(.95,.93,.90) * (.74 + .26 * sin(t * 3.14159)) ;
+      plastic += lit * .07 * (1. - t);
+      plastic *= 1. - .35 * (1. - smoothstep(0., .18, t));
+
+      // glass
+      vec2 wuv = p / (uWin.zw * 2.) + .5;
+      vec2 fuv = vec2(wuv.x, wuv.y * uAspect);
+      float m = texture2D(uMask, wuv).r;
+      float f = texture2D(uFrost, fuv).r;
+      float melt = texture2D(uFrost, fuv * .35 + .13).r;
+      m = max(m, smoothstep(melt * .55, melt * .55 + .35, uReveal * 1.3 - .15));
+
+      float e = 1. / 1024.;
+      float fx = texture2D(uFrost, fuv + vec2(e, 0.)).r - texture2D(uFrost, fuv - vec2(e, 0.)).r;
+      float fy = texture2D(uFrost, fuv + vec2(0., e)).r - texture2D(uFrost, fuv - vec2(0., e)).r;
+
+      float fs = texture2D(uFrost, fuv, 2.).r;
+      float cover = (1. - m) * clamp(.74 + .45 * fs + .15 * f, 0., 1.);
+      float wet = smoothstep(.08, .4, m) * (1. - smoothstep(.55, .95, m));
+
+      vec4 dr = texture2D(uDrops, fuv * 1.7);
+      float dropVis = dr.b * smoothstep(.25, .75, m) * (1. - uReveal * .6);
+      vec2 dn = (dr.rg - .5) * 2.;
+
+      // running drops
+      for (int i = 0; i < ${MAXR}; i++) {
+        vec3 r = uRun[i];
+        if (r.z <= 0.) continue;
+        vec2 q = (wuv - r.xy) * vec2(1., uAspect);
+        q.y *= .85;
+        float dd = length(q);
+        float a = smoothstep(r.z, r.z * .55, dd);
+        dn = mix(dn, q / r.z, a);
+        dropVis = max(dropVis, a);
+      }
+
+      vec2 refr = vec2(fx, fy) * .9 * (1. - m) + vec2(fx, fy) * 1.6 * wet + dn * .035 * dropVis;
+      vec2 puv = wuv + refr;
+      vec3 sharp = texture2D(uPhoto, puv).rgb;
+      vec3 blur = texture2D(uPhoto, puv, 5.5).rgb;
+      vec3 glass = mix(sharp, blur, clamp((1. - m) + wet * .6, 0., 1.));
+      glass = mix(glass, glass * .9 + .1, wet * .4);
+
+      vec3 frost = vec3(.85,.89,.94) + vec3(fx * .9 + fy * 1.2) * .35 + f * .07 + fs * .05;
+      frost = mix(frost, blur * .45 + .5, .22);
+      vec3 col = mix(glass, frost, cover);
+
+      // drops: dark rim + specular
+      vec3 nrm = normalize(vec3(dn, .55));
+      float spec = pow(max(0., dot(nrm, normalize(vec3(-.35, .7, .65)))), 28.);
+      col = mix(col, col * .78, dropVis * (1. - nrm.z) * .9);
+      col += spec * dropVis * .75;
+
+      // depth shadow inside the frame + glass sheen
+      col *= .62 + .38 * smoothstep(0., bez * .55, -d);
+      col += .045 * smoothstep(.35, .0, abs(wuv.x + wuv.y * .6 - .55)) * (1. - cover);
+
+      float aa = 1.5;
+      vec3 outC = mix(plastic, wall, smoothstep(bez - aa, bez + aa, d));
+      gl_FragColor = vec4(mix(col, outC, smoothstep(-aa, aa, d)), 1.);
+    }`
+});
+const scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+
+/* ---------- layout ---------- */
+let W, H, hw, hh, cy, dpr;
+function layout() {
+  W = innerWidth; H = innerHeight; dpr = renderer.getPixelRatio();
+  renderer.setSize(W, H);
+  hw = Math.min(W * .37, H * .22); hh = hw * ASPECT; cy = H * .56;
+  uniforms.uRes.value.set(W * dpr, H * dpr);
+  uniforms.uWin.value.set(W / 2 * dpr, cy * dpr, hw * dpr, hh * dpr);
+  uniforms.uRad.value = hw * .86 * dpr;
+  $('ghost').style.left = W / 2 + 'px'; $('ghost').style.top = (H - cy) + 'px';
+}
+addEventListener('resize', layout); layout();
+
+/* ---------- wiping ---------- */
+function toMask(e) {
+  const x = (e.clientX - (W / 2 - hw)) / (2 * hw), y = (e.clientY - (H - cy - hh)) / (2 * hh);
+  return [x * MW, y * MH];
+}
+const BR = MW * .13;
+function dab(x, y, s = 1) {
+  const g = mg.createRadialGradient(x, y, 0, x, y, BR);
+  g.addColorStop(0, `rgba(255,255,255,${.42 * s})`); g.addColorStop(.55, `rgba(255,255,255,${.3 * s})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+  mg.globalCompositeOperation = 'lighter';
+  mg.fillStyle = g; mg.fillRect(x - BR, y - BR, 2 * BR, 2 * BR);
+  mg.globalCompositeOperation = 'source-over';
+  dirty = true;
+  if (R() < .05 && runners.length < MAXR) runners.push({ x: x + (R() - .5) * BR, y: y + BR * .6, v: 0, r: .014 + R() * .012, wait: 0 });
+}
+let down = false, last = null, dirty = false, touched = false, idle = 0, revealed = false, revealT = 0;
+const runners = [];
+renderer.domElement.addEventListener('pointerdown', e => {
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+  down = true; touched = true; idle = 0; last = toMask(e); dab(...last);
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!down || revealed) return;
+  idle = 0;
+  const p = toMask(e), dx = p[0] - last[0], dy = p[1] - last[1], dist = Math.hypot(dx, dy), step = BR * .22;
+  for (let s = step; s <= dist; s += step) dab(last[0] + dx * s / dist, last[1] + dy * s / dist);
+  if (dist >= step) last = p;
+});
+const up = () => { down = false; };
+renderer.domElement.addEventListener('pointerup', up);
+renderer.domElement.addEventListener('pointercancel', up);
+$('again').addEventListener('click', () => location.reload());
+
+// how much of the glass is clear
+const probe = makeCanvas(24, 35), pg = probe.getContext('2d', { willReadFrequently: true });
+function clearedFraction() {
+  pg.drawImage(maskC, 0, 0, 24, 35);
+  const d = pg.getImageData(0, 0, 24, 35).data;
+  let s = 0, n = 0;
+  for (let y = 0; y < 35; y++) for (let x = 0; x < 24; x++) {
+    const u = (x + .5) / 24 - .5, v = (y + .5) / 35 - .5;
+    if (u * u / .1 + v * v / .12 > 1) continue;
+    s += d[(y * 24 + x) * 4] / 255; n++;
+  }
+  return s / n;
+}
+
+/* ---------- loop ---------- */
+let lastT = performance.now(), time = 0, frameN = 0, fpsN = 0, fpsT = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - lastT) / 1000, .05); lastT = now; time += dt; idle += dt; frameN++;
+
+  // slow re-frosting while not revealed
+  if (!revealed && frameN % 6 === 0) {
+    mg.fillStyle = 'rgba(0,0,0,.012)'; mg.fillRect(0, 0, MW, MH); dirty = true;
+  }
+
+  // running drops leave a clear trail
+  for (let i = runners.length - 1; i >= 0; i--) {
+    const r = runners[i];
+    if (r.wait > 0) { r.wait -= dt; continue; }
+    r.v = Math.min(r.v + dt * 60, 90);
+    const ny = r.y + r.v * dt;
+    mg.globalCompositeOperation = 'lighter';
+    mg.strokeStyle = 'rgba(255,255,255,.35)'; mg.lineWidth = r.r * MW * 1.1; mg.lineCap = 'round';
+    mg.beginPath(); mg.moveTo(r.x, r.y); r.x += (R() - .5) * .8; mg.lineTo(r.x, ny); mg.stroke();
+    mg.globalCompositeOperation = 'source-over';
+    r.y = ny; dirty = true;
+    if (R() < .015) { r.wait = .2 + R() * .6; r.v = 0; }
+    r.r *= .9993;
+    if (r.y > MH * 1.05) runners.splice(i, 1);
+  }
+  for (let i = 0; i < MAXR; i++) {
+    const r = runners[i], u = uniforms.uRun.value[i];
+    if (r) u.set(r.x / MW, 1 - r.y / MH, r.r); else u.set(0, 0, 0);
+  }
+
+  if (dirty) { tMask.needsUpdate = true; dirty = false; }
+
+  if (!revealed && frameN % 15 === 0 && clearedFraction() > .33) { revealed = true; down = false; }
+  if (revealed) {
+    revealT += dt;
+    uniforms.uReveal.value = clamp01(revealT / 2.2);
+    if (revealT > 1.6) $('again').classList.add('on');
+    $('hint').classList.remove('on'); $('ghost').classList.remove('on');
+  } else {
+    const show = (!touched && time > 1.8) || (touched && idle > 5);
+    $('hint').classList.toggle('on', show); $('ghost').classList.toggle('on', show);
+  }
+
+  uniforms.uTime.value = time;
+  renderer.render(scene, cam);
+  fpsN++; fpsT += dt;
+  if (fpsT > .5) { $('fps').textContent = Math.round(fpsN / fpsT) + ' fps'; fpsN = 0; fpsT = 0; }
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
