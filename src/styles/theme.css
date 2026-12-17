@@ -1,0 +1,51 @@
+:root {
+  --sunset: #e8925a;
+  --kraft: #c49a6c;
+  --ink: #8a2c22;
+  --dusk: #4f6b9a;
+  --blizzard: #1d2c4a;
+  --gold: #e3b45c;
+  --paper: #f4ead8;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --hand: 'Caveat', cursive;
+  --sans: 'Inter', system-ui, sans-serif;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body, #root { height: 100%; }
+body {
+  background: #120d0b;
+  color: #f6ecdf;
+  font-family: var(--serif);
+  overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+input { font: inherit; }
+.touch { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.screen { position: fixed; inset: 0; overflow: hidden; }
+.title {
+  position: absolute; left: 0; right: 0; top: calc(var(--sat) + 28px);
+  padding: 0 28px; text-align: center; font-size: 23px; line-height: 1.3; font-weight: 500;
+  text-shadow: 0 2px 14px rgba(0,0,0,.45); pointer-events: none;
+}
+.btn {
+  font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: .02em;
+  padding: 13px 30px; border-radius: 999px; min-height: 48px;
+  background: rgba(255,248,236,.14); border: 1px solid rgba(255,240,220,.4);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 24px rgba(0,0,0,.25);
+}
+.btn.gold { background: linear-gradient(180deg, #f1cf86, #d59f3e); color: #3a2208; border-color: #f7e2ae; }
+.bottom { position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 34px); display: flex; justify-content: center; gap: 12px; }
+.grain {
+  position: fixed; inset: -50%; pointer-events: none; z-index: 50; opacity: .08;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: overlay;
+}
