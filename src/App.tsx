@@ -10,6 +10,7 @@ import Stub from './screens/Stub';
 import Entry from './screens/Entry';
 import Stamp from './screens/Stamp';
 import Window from './screens/Window';
+import Flight from './screens/Flight';
 
 const DEV_SCREEN = import.meta.env.DEV ? (new URLSearchParams(location.search).get('screen') as ScreenId | null) : null;
 
@@ -67,6 +68,8 @@ export default function App() {
         return <Stamp active={active} onDone={advance} />;
       case 'window':
         return v && <Window active={active} vault={v} onDone={advance} />;
+      case 'flight':
+        return v && <Flight active={active} vault={v} onDone={advance} />;
       default:
         if (!v) return null;
         return <Stub title={id} onDone={active ? advance : undefined} />;
