@@ -1,10 +1,67 @@
+import { useCallback, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import Grain from './ui/Grain';
+import Transition, { type Layer } from './ui/Transition';
 import { TEXT } from './config';
+import { flowReducer, initialScreen, initialState, nextScreen, type ScreenId } from './flow/flow';
+import { getSavedDate, isFinished, clearAll } from './lib/storage';
+import { openVault, type Vault } from './lib/vault';
+import Opened from './screens/Opened';
+import Stub from './screens/Stub';
+
+export interface ScreenProps { active: boolean; vault: Vault; onDone: () => void }
 
 export default function App() {
+  const saved = useRef({ date: getSavedDate(), finished: isFinished() }).current;
+  const [state, dispatch] = useReducer(flowReducer, initialScreen(saved), initialState);
+  const [pending, setPending] = useState<ScreenId | null>(null);
+  const [openedError, setOpenedError] = useState(false);
+
+  // повторный заход после финала: расшифровываем по сохранённой дате в фоне
+  const loadSaved = useCallback(async () => {
+    if (!saved.date) return;
+    setOpenedError(false);
+    const r = await openVault(saved.date);
+    if (r.ok) dispatch({ type: 'unlocked', vault: r.vault });
+    else if (r.reason === 'network') setOpenedError(true);
+    else { clearAll(); location.reload(); }
+  }, [saved.date]);
+  useEffect(() => { if (state.screen === 'opened') void loadSaved(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const advance = useCallback(() => {
+    if (pending) return;
+    const nx = nextScreen(state.screen);
+    if (nx === state.screen) return;
+    setPending(nx);
+    setTimeout(() => { dispatch({ type: 'next' }); setPending(null); }, 900);
+  }, [pending, state.screen]);
+
+  const render = (id: ScreenId, active: boolean): ReactNode => {
+    const v = state.vault;
+    switch (id) {
+      case 'entry':
+        return <Stub title={TEXT.entryTitle} />;
+      case 'opened':
+        return (
+          <Opened
+            ready={!!v}
+            error={openedError}
+            onRetry={loadSaved}
+            onFinale={() => dispatch({ type: 'toFinale' })}
+            onRestart={() => dispatch({ type: 'restart' })}
+          />
+        );
+      default:
+        if (!v) return null;
+        return <Stub title={id} onDone={active ? advance : undefined} />;
+    }
+  };
+
+  const layers: Layer[] = [{ key: state.screen, node: render(state.screen, !pending), active: true }];
+  if (pending) layers.unshift({ key: pending, node: render(pending, false), active: false });
+
   return (
     <>
-      <div className="screen"><p className="title">{TEXT.entryTitle}</p></div>
+      <Transition layers={layers} />
       <Grain />
     </>
   );
