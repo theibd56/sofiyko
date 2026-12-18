@@ -17,9 +17,9 @@ export const CHROME: Record<ScreenId, [top: string, bottom: string]> = {
 export function applyChrome(screen: ScreenId): void {
   const [top, bottom] = CHROME[screen];
   const html = document.documentElement;
-  html.style.background = `linear-gradient(${top} 0 50%, ${bottom} 50% 100%) ${bottom}`;
-  // Safari 26 игнорирует theme-color и красит панели по непрозрачному фону фиксированных
-  // элементов у краёв экрана: им служат полоски .edge (см. App)
+  html.style.background = `linear-gradient(${top} 0 50%, ${bottom} 50% 100%) ${top}`;
+  // Safari 26 игнорирует theme-color и красит панели по непрозрачному background-color
+  // фиксированного элемента у края: это #root, его цвет берётся из этих переменных
   html.style.setProperty('--chrome-top', top);
   html.style.setProperty('--chrome-bottom', bottom);
   let meta = document.querySelector('meta[name="theme-color"]');

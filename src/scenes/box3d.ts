@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { makeCanvas } from './types';
+import { makeCanvas, verifyGl } from './types';
 
 const R = Math.random;
 const DIM = { w: 1.5, h: 1.05, d: 1.15 };
@@ -100,14 +100,7 @@ function tex(c: HTMLCanvasElement): THREE.CanvasTexture {
   return t;
 }
 
-export interface Box3D { texture: THREE.Texture; render(t: number): void; dispose(): void }
-
-/** w×h — размер буфера; соотношение сторон совпадает с прямоугольником коробки в шейдере. */
-export function createBox3D(renderer: THREE.WebGLRenderer, w: number, h: number): Box3D {
-  const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.UnsignedByteType });
-  rt.texture.generateMipmaps = false;
-  rt.texture.minFilter = THREE.LinearFilter;
-
+function buildBox() {
   const front = tex(frontTex()), side = tex(sideTex()), top = tex(topTex());
   const plain = tex(kraft(256, 256, 0.9).c);
   const m = (map: THREE.Texture) => new THREE.MeshStandardMaterial({ map, roughness: 0.92, metalness: 0 });
@@ -115,13 +108,27 @@ export function createBox3D(renderer: THREE.WebGLRenderer, w: number, h: number)
   const mats = [m(side), m(plain), m(top), m(plain), m(front), m(plain)];
   const geo = new RoundedBoxGeometry(DIM.w, DIM.h, DIM.d, 4, 0.045);
   const mesh = new THREE.Mesh(geo, mats);
-
   const scene = new THREE.Scene();
   scene.add(mesh);
   scene.add(new THREE.HemisphereLight(0xe4ecff, 0x6a7896, 1.35));
   const key = new THREE.DirectionalLight(0xfff1dc, 2.1); key.position.set(-2.2, 3.2, 3); scene.add(key);
   const rim = new THREE.DirectionalLight(0xbcd2ff, 0.9); rim.position.set(3, 1, -2); scene.add(rim);
+  const dispose = () => {
+    geo.dispose();
+    mats.forEach((x) => x.dispose());
+    [front, side, top, plain].forEach((x) => x.dispose());
+  };
+  return { scene, mesh, dispose };
+}
 
+export interface Box3D { texture: THREE.Texture; render(t: number): void; dispose(): void }
+
+/** w×h — размер буфера; соотношение сторон совпадает с прямоугольником коробки в шейдере. */
+export function createBox3D(renderer: THREE.WebGLRenderer, w: number, h: number): Box3D {
+  const rt = new THREE.WebGLRenderTarget(w, h, { samples: 4, type: THREE.UnsignedByteType });
+  rt.texture.generateMipmaps = false;
+  rt.texture.minFilter = THREE.LinearFilter;
+  const { scene, mesh, dispose } = buildBox();
   const cam = new THREE.PerspectiveCamera(26, w / h, 0.1, 50);
   cam.position.set(2.6, 2.0, 6.2);
   cam.lookAt(0, 0, 0);
@@ -163,9 +170,32 @@ export function createBox3D(renderer: THREE.WebGLRenderer, w: number, h: number)
       renderer.setClearColor(prevColor, prevAlpha);
     },
     dispose() {
-      rt.dispose(); geo.dispose();
-      mats.forEach((x) => x.dispose());
-      [front, side, top, plain].forEach((x) => x.dispose());
+      rt.dispose(); dispose();
     },
+  };
+}
+
+export interface BoxView { pose(yaw: number, pitch: number, roll: number): void; dispose(): void }
+
+/**
+ * Та же коробка живьём на маленьком прозрачном canvas — для посылки в полёте.
+ * Кадр с запасом: коробка может кувыркаться и не обрезается.
+ */
+export function createBoxView(canvas: HTMLCanvasElement): BoxView {
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setSize(canvas.clientWidth || 160, canvas.clientHeight || 160, false);
+  renderer.setClearColor(0x000000, 0);
+  const { scene, mesh, dispose } = buildBox();
+  const cam = new THREE.PerspectiveCamera(24, (canvas.clientWidth || 160) / (canvas.clientHeight || 160), 0.1, 50);
+  cam.position.set(0, 1.3, 5.6);
+  cam.lookAt(0, 0, 0);
+  try { verifyGl(renderer, scene, cam); } catch (e) { dispose(); renderer.dispose(); throw e; }
+  return {
+    pose(yaw, pitch, roll) {
+      mesh.rotation.set(pitch, yaw, roll, 'YXZ');
+      renderer.render(scene, cam);
+    },
+    dispose() { dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }

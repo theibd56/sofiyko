@@ -30,7 +30,7 @@ body {
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 input { font: inherit; }
 .touch { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.screen { position: fixed; inset: 0; overflow: hidden; }
+.screen { position: absolute; inset: 0; overflow: hidden; }
 .title {
   position: absolute; left: 0; right: 0; top: calc(var(--sat) + 28px);
   padding: 0 28px; text-align: center; font-size: 23px; line-height: 1.3; font-weight: 500;
@@ -51,14 +51,16 @@ input { font: inherit; }
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   mix-blend-mode: overlay;
 }
-.layer { position: fixed; inset: 0; }
-#root { position: relative; overflow: hidden; }
-/* полоски у краёв: по их цвету Safari 26 красит строку состояния и нижнюю панель */
-.edge { position: fixed; left: 0; right: 0; height: 2px; z-index: 100; pointer-events: none; transition: background-color .8s; }
-.edge-top { top: 0; background-color: var(--chrome-top, #120d0b); }
-.edge-bottom { bottom: 0; background-color: var(--chrome-bottom, #120d0b); }
+.layer { position: absolute; inset: 0; }
+/* Safari 26 не смотрит на theme-color: строку состояния и нижнюю панель он красит
+   непрозрачным background-color фиксированного элемента у края. Такой элемент один —
+   #root; цвет — верх текущего экрана, градиент сверху — для того, что видно глазу. */
+#root { position: fixed; inset: 0; height: auto; overflow: hidden;
+  background-color: var(--chrome-top, #120d0b);
+  background-image: linear-gradient(var(--chrome-top, #120d0b) 0 50%, var(--chrome-bottom, #120d0b) 50% 100%);
+  transition: background-color .8s; }
 .hint {
-  position: fixed; left: 0; right: 0; bottom: calc(var(--sab) + 18px); z-index: 20;
+  position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 18px); z-index: 20;
   text-align: center; font-family: var(--sans); font-size: 12px; letter-spacing: .06em;
   color: rgba(255,245,232,.72); pointer-events: none;
 }
@@ -198,8 +200,9 @@ input { font: inherit; }
 .thermo-bulb { width: 16px; height: 16px; border-radius: 50%; margin-top: -9px; box-shadow: inset 0 -2px 4px rgba(0,0,0,.2); transition: background 1s; }
 .phrase { position: absolute; left: 24px; right: 24px; top: 26%; z-index: 4; text-align: center; pointer-events: none;
   font-family: var(--hand); font-size: 34px; line-height: 1.15; color: #fff; text-shadow: 0 2px 16px rgba(20,25,50,.45); }
-.flying-parcel { position: absolute; left: 50%; top: 0; width: 96px; margin: -40px 0 0 -48px; z-index: 3; pointer-events: none; will-change: transform; }
-.fp-body { filter: drop-shadow(0 16px 18px rgba(20,20,40,.35)); transform-origin: 50% 20%; }
+.flying-parcel { position: absolute; left: 50%; top: 0; width: 170px; margin: -85px 0 0 -85px; z-index: 3; pointer-events: none; will-change: transform; }
+.fp-body { filter: drop-shadow(0 16px 18px rgba(20,20,40,.35)); display: flex; justify-content: center; }
+.fp-canvas { display: block; width: 170px; height: 170px; }
 .sky-fb { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #3b4f7d 0%, #8b7fa0 45%, #e3a07d 100%); }
 .sky-fb-cold { position: absolute; inset: 0; background: linear-gradient(180deg, #121c38, #33456a 55%, #5d6f93); transition: opacity 1s; }
 .sky-fb-cloud { position: absolute; border-radius: 50%; background: rgba(255,255,255,.7); filter: blur(14px); animation: drift 9s linear infinite; }
@@ -226,7 +229,7 @@ input { font: inherit; }
 .ice-fb-wet { position: absolute; left: 50%; top: calc(46% + 100px); width: 240px; height: 30px; margin-left: -120px; border-radius: 50%; background: radial-gradient(closest-side, rgba(40,55,90,.6), transparent); }
 
 /* ── голосовое ── */
-.voice { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column;
+.voice { position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column;
   background: radial-gradient(120% 80% at 50% 0%, rgba(60,80,130,.72), rgba(8,12,26,.92)); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
   padding: calc(var(--sat) + 18px) 24px calc(var(--sab) + 18px); }
 .voice-close { position: absolute; right: 10px; top: calc(var(--sat) + 8px); width: 44px; height: 44px; display: grid; place-items: center; color: rgba(255,255,255,.85); }
@@ -263,29 +266,31 @@ input { font: inherit; }
 .letter-wrap { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: calc(var(--sat) + 20px) 18px calc(var(--sab) + 20px);
   background: rgba(10,6,4,0); perspective: 1100px; transition: background-color 1s 1.4s, backdrop-filter 1s 1.4s, -webkit-backdrop-filter 1s 1.4s; }
 .letter-wrap.open { background: rgba(10,6,4,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.letter { position: relative; width: 100%; max-width: 420px; max-height: 100%; transform-style: preserve-3d; color: #1d3361; }
+.letter { position: relative; width: 100%; max-width: 420px; max-height: 100%; color: #1d3361; }
 .letter-body.letter-measure { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
 .letter-body.letter-clone { position: absolute; left: 0; right: 0; overflow: hidden !important; max-height: none !important; box-shadow: none; }
 .letter-final { position: relative; }
-/* 3D-конверт */
-.env-rig, .env-float, .packet, .fold-mid, .fold-panel, .env, .env-flap { transform-style: preserve-3d; }
+/* конверт: слои по z-index, 3D только у клапана и у сгибов листа */
 .env-rig, .env-float { position: absolute; inset: 0; }
-.env { position: absolute; }
-.env-back { position: absolute; inset: 0; border-radius: 5px; transform: translateZ(-2px);
+.env-back, .env-pocket, .env-flapwrap { position: absolute; }
+.env-back { border-radius: 5px;
   background: repeating-linear-gradient(45deg, rgba(232,190,110,.32) 0 1.5px, transparent 1.5px 7px), linear-gradient(#8a2a20, #64170f);
   box-shadow: 0 28px 60px rgba(0,0,0,.5), 0 0 70px rgba(255,200,120,.28); }
-.env-pocket { position: absolute; inset: 0; width: 100%; height: 100%; transform: translateZ(2px); filter: drop-shadow(0 -1px 1.5px rgba(80,50,20,.25)); }
-.env-flap { position: absolute; left: 0; right: 0; top: 0; height: var(--fh); transform-origin: 50% 0; }
+.env-pocket { overflow: visible; filter: drop-shadow(0 -1px 1.5px rgba(80,50,20,.25)); }
+.env-flapwrap { perspective: 700px; pointer-events: none; }
+.env-flap { position: absolute; left: 0; right: 0; top: 0; height: var(--fh); transform-origin: 50% 0; transform-style: preserve-3d; }
 .flap-face { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .flap-face.out { filter: drop-shadow(0 2px 2px rgba(80,50,20,.25)); }
 .flap-face.in { transform: rotateX(180deg); }
-.env-seal { position: absolute; left: 50%; bottom: -16px; width: 38px; height: 38px; margin-left: -19px; transform: translateZ(1px);
+.env-seal { position: absolute; left: 50%; bottom: -16px; width: 38px; height: 38px; margin-left: -19px; transform: translateZ(.5px);
   backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .env-seal-in { width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
 .env-hit { position: absolute; inset: 0; z-index: 2; background: none; border: 0; display: flex; align-items: flex-end; justify-content: center;
   padding-bottom: calc(var(--sab) + 56px); }
 .env-tap { font: 500 12px var(--sans); letter-spacing: .14em; color: rgba(255,236,200,.85); }
-.packet { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; }
+.packet { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; perspective: 1400px; }
+.fold-mid { transform-style: preserve-3d; }
+.fold-panel { transform-style: preserve-3d; }
 .fold-mid { position: absolute; left: 0; right: 0; }
 .fold-face { position: absolute; inset: 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .fold-panel { position: absolute; left: 0; right: 0; }

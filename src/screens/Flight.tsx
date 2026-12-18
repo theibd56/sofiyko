@@ -6,7 +6,7 @@ import SceneHost from '../scenes/SceneHost';
 import { createSkyScene, type SkyHandle } from '../scenes/sky';
 import Thermometer from '../ui/Thermometer';
 import RouteBar from '../ui/RouteBar';
-import Parcel from '../ui/Parcel';
+import FlyingBox from '../ui/FlyingBox';
 
 export default function Flight({ active, vault, onDone }: { active: boolean; vault: Vault; onDone: () => void }) {
   const [t, setT] = useState(0);
@@ -75,9 +75,9 @@ export default function Flight({ active, vault, onDone }: { active: boolean; vau
       </AnimatePresence>
 
       <motion.div className="flying-parcel" style={{ x, y: py, rotate: lean }}>
-        <motion.div className="fp-body" style={{ rotate: prot }}>
-          <Parcel width={96} />
-        </motion.div>
+        <div className="fp-body">
+          <FlyingBox active={active} pitch={prot} />
+        </div>
       </motion.div>
     </div>
   );
