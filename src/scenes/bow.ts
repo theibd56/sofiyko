@@ -174,6 +174,8 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
   /* лента-полоса с параллельным переносом */
   class Strip {
     n: number; w: number; wf: ((t: number) => number) | null = null;
+    /** нижняя граница для вершин в мировых координатах: лента не уходит под крышку */
+    floorY = -Infinity;
     pos: Float32Array; geo: THREE.BufferGeometry; mesh: THREE.Mesh;
     private T = new V(); private S = new V();
     constructor(n: number, width: number, mat: THREE.Material, uLen = 1) {
@@ -203,8 +205,8 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
         S.addScaledVector(T, -S.dot(T));
         if (S.lengthSq() < 1e-8) S.copy(prev); else S.normalize();
         const hw = this.w * 0.5 * (this.wf ? this.wf(i / (n - 1)) : 1), p = pts[i], o = i * 6;
-        this.pos[o] = p.x - S.x * hw; this.pos[o + 1] = p.y - S.y * hw; this.pos[o + 2] = p.z - S.z * hw;
-        this.pos[o + 3] = p.x + S.x * hw; this.pos[o + 4] = p.y + S.y * hw; this.pos[o + 5] = p.z + S.z * hw;
+        this.pos[o] = p.x - S.x * hw; this.pos[o + 1] = Math.max(this.floorY, p.y - S.y * hw); this.pos[o + 2] = p.z - S.z * hw;
+        this.pos[o + 3] = p.x + S.x * hw; this.pos[o + 4] = Math.max(this.floorY, p.y + S.y * hw); this.pos[o + 5] = p.z + S.z * hw;
       }
       this.geo.attributes.position.needsUpdate = true;
       this.geo.computeVertexNormals();
@@ -213,7 +215,7 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
   }
 
   /* узел и петли */
-  const knotC = new V(0, TOP + 0.085, 0);
+  const knotC = new V(0, TOP + 0.1, 0);
   const knot = new Strip(26, 0.23, ribbonMat, 1);
   {
     const pts: THREE.Vector3[] = [];
@@ -226,6 +228,7 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
     const s = new Strip(LN, 0.3, ribbonMat, 3) as Strip & { sign: number; pts: THREE.Vector3[]; yaw: number; scale: number };
     s.sign = sign; s.pts = Array.from({ length: LN }, () => new V());
     s.yaw = sign < 0 ? 0.32 : 0.16; s.scale = 1;
+    s.floorY = TOP + 0.012;
     scene.add(s.mesh);
     return s;
   });
@@ -252,7 +255,7 @@ export async function createBowScene(canvas: HTMLCanvasElement, opts: BowOpts): 
   /* столкновения ленты: лента никогда не попадает внутрь коробки */
   let lidOn = true;
   const pushOut = (p: THREE.Vector3, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, sides = false) => {
-    const e = 0.008;
+    const e = 0.03; // запас больше шага цепочки: отрезок между точками не срезает угол крышки
     if (p.x < x0 - e || p.x > x1 + e || p.y < y0 - e || p.y > y1 + e || p.z < z0 - e || p.z > z1 + e) return false;
     const d = [p.x - (x0 - e), x1 + e - p.x, p.y - (y0 - e), y1 + e - p.y, p.z - (z0 - e), z1 + e - p.z];
     const ids = sides ? [0, 1, 4, 5] : [0, 1, 2, 3, 4, 5];
