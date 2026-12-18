@@ -62,22 +62,7 @@ export default function Door({ active, vault, finaleOnly }: { active: boolean; v
       <Hint text={TEXT.doorHint} show={hint} />
 
       <AnimatePresence>
-        {phase === 'envelope' && (
-          <motion.button
-            className="envelope"
-            aria-label="письмо"
-            initial={{ y: 90, opacity: 0, scale: 0.7 }}
-            animate={{ y: [90, -10, 0], opacity: 1, scale: 1 }}
-            exit={{ y: -40, opacity: 0, scale: 1.2 }}
-            transition={{ duration: 1.4, ease: 'easeOut' }}
-            onClick={() => setPhase('letter')}
-          >
-            <span className="env-flap" />
-            <span className="env-seal" />
-            <motion.span className="env-tap" animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 2, repeat: Infinity }}>открой</motion.span>
-          </motion.button>
-        )}
-        {phase === 'letter' && <Letter key="letter" text={vault.letter} onNext={() => setPhase('cert')} />}
+        {(phase === 'envelope' || phase === 'letter') && <Letter key="letter" text={vault.letter} onNext={() => setPhase('cert')} />}
         {phase === 'cert' && (
           <motion.div key="cert" className="finale" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.8 }}>
             <motion.h2 initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.5, duration: 1.2 }}>
