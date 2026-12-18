@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion, useSpring } from 'motion/react';
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, useVelocity } from 'motion/react';
 import type { Vault } from '../lib/vault';
-import { flightTimeline, FLIGHT_TOTAL } from '../lib/flightTimeline';
+import { flightTimeline, parcelPose, FLIGHT_TOTAL } from '../lib/flightTimeline';
 import SceneHost from '../scenes/SceneHost';
 import { createSkyScene, type SkyHandle } from '../scenes/sky';
 import Thermometer from '../ui/Thermometer';
@@ -12,6 +12,10 @@ export default function Flight({ active, vault, onDone }: { active: boolean; vau
   const [t, setT] = useState(0);
   const sky = useRef<SkyHandle | null>(null);
   const x = useSpring(0, { stiffness: 60, damping: 14 });
+  // посылка наклоняется по ходу движения, когда её ведут пальцем
+  const lean = useTransform(useVelocity(x), [-700, 0, 700], [-16, 0, 16], { clamp: true });
+  const py = useMotionValue(parcelPose(0, FLIGHT_TOTAL).y * innerHeight);
+  const prot = useMotionValue(parcelPose(0, FLIGHT_TOTAL).rot);
   const done = useRef(false);
   const tRef = useRef(import.meta.env.DEV ? Number(new URLSearchParams(location.search).get('t0') ?? 0) : 0);
   const onDoneRef = useRef(onDone);
@@ -26,12 +30,14 @@ export default function Flight({ active, vault, onDone }: { active: boolean; vau
       const dt = Math.min(0.1, (now - last) / 1000); last = now;
       tRef.current += dt; acc += dt;
       sky.current?.setProgress(tRef.current / FLIGHT_TOTAL);
+      const pose = parcelPose(tRef.current, FLIGHT_TOTAL);
+      py.set(pose.y * innerHeight); prot.set(pose.rot);
       if (acc > 0.05) { acc = 0; setT(tRef.current); }
       if (tRef.current >= FLIGHT_TOTAL && !done.current) { done.current = true; onDoneRef.current(); }
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [active]);
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const steerTo = (clientX: number) => {
     const n = Math.max(-1, Math.min(1, (clientX / innerWidth) * 2 - 1));
@@ -68,10 +74,10 @@ export default function Flight({ active, vault, onDone }: { active: boolean; vau
         )}
       </AnimatePresence>
 
-      <motion.div className="flying-parcel" style={{ x }}>
-        <div className="fp-bob">
+      <motion.div className="flying-parcel" style={{ x, y: py, rotate: lean }}>
+        <motion.div className="fp-body" style={{ rotate: prot }}>
           <Parcel width={96} />
-        </div>
+        </motion.div>
       </motion.div>
     </div>
   );

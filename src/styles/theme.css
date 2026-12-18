@@ -182,7 +182,7 @@ input { font: inherit; }
 .route-line { position: relative; flex: 1; height: 2px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.55) 0 3px, transparent 3px 8px); }
 .route-done { position: absolute; left: 0; top: 0; height: 2px; background: rgba(255,255,255,.95); }
 .route-plane { position: absolute; top: -8px; margin-left: -9px; color: #fff; filter: drop-shadow(0 1px 3px rgba(0,0,0,.35)); }
-.thermo { position: absolute; right: 16px; top: calc(var(--sat) + 52px); z-index: 5; width: 46px; padding: 8px 0 10px; border-radius: 23px;
+.thermo { position: absolute; right: 16px; bottom: calc(var(--sab) + 28px); z-index: 5; width: 46px; padding: 8px 0 10px; border-radius: 23px;
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.25); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .thermo-val { font-family: var(--sans); font-size: 12px; font-weight: 500; color: #fff; font-variant-numeric: tabular-nums; }
@@ -192,10 +192,8 @@ input { font: inherit; }
 .thermo-bulb { width: 16px; height: 16px; border-radius: 50%; margin-top: -9px; box-shadow: inset 0 -2px 4px rgba(0,0,0,.2); transition: background 1s; }
 .phrase { position: absolute; left: 24px; right: 24px; top: 26%; z-index: 4; text-align: center; pointer-events: none;
   font-family: var(--hand); font-size: 34px; line-height: 1.15; color: #fff; text-shadow: 0 2px 16px rgba(20,25,50,.45); }
-.flying-parcel { position: absolute; left: 50%; top: 58%; width: 96px; margin-left: -48px; z-index: 3; pointer-events: none; }
-.fp-bob { animation: bob 3.2s ease-in-out infinite; filter: drop-shadow(0 16px 18px rgba(20,20,40,.35)); }
-@keyframes bob { 0%,100% { transform: translateY(0) rotate(-4deg) } 50% { transform: translateY(-10px) rotate(3deg) } }
-@media (prefers-reduced-motion: reduce) { .fp-bob { animation: none; } }
+.flying-parcel { position: absolute; left: 50%; top: 0; width: 96px; margin: -40px 0 0 -48px; z-index: 3; pointer-events: none; will-change: transform; }
+.fp-body { filter: drop-shadow(0 16px 18px rgba(20,20,40,.35)); transform-origin: 50% 20%; }
 .sky-fb { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #3b4f7d 0%, #8b7fa0 45%, #e3a07d 100%); }
 .sky-fb-cold { position: absolute; inset: 0; background: linear-gradient(180deg, #121c38, #33456a 55%, #5d6f93); transition: opacity 1s; }
 .sky-fb-cloud { position: absolute; border-radius: 50%; background: rgba(255,255,255,.7); filter: blur(14px); animation: drift 9s linear infinite; }

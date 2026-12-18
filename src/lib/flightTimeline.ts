@@ -1,4 +1,6 @@
-export const FLIGHT_TOTAL = 22;
+export const FLIGHT_TOTAL = 24;
+/** Последние секунды полёта: посылка падает вниз и уходит за край экрана. */
+export const FALL_TIME = 2.6;
 export const PHRASE_HOLD = 3.5;
 const T_FROM = 28, T_TO = -30;
 
@@ -18,4 +20,20 @@ export function flightTimeline(t: number, total: number, phrases: number): { tem
     }
   }
   return { temp, route: x, phraseIndex };
+}
+
+/**
+ * Где посылка в момент t: y — доля высоты экрана (центр посылки), rot — наклон в градусах.
+ * В полёте она медленно снижается и качается как на стропах; в конце падает с ускорением,
+ * кувыркаясь, и уходит за нижний край (на следующем экране она уже лежит в снегу).
+ */
+export function parcelPose(t: number, total: number): { y: number; rot: number } {
+  const fallAt = total - FALL_TIME;
+  const fly = Math.min(t, fallAt);
+  const drift = 0.44 + 0.12 * (fly / fallAt);
+  const bob = 0.012 * Math.sin(fly * 1.7) + 0.006 * Math.sin(fly * 3.1 + 1);
+  const sway = 7 * Math.sin(fly * 1.25) + 3 * Math.sin(fly * 0.55 + 1.3);
+  if (t <= fallAt) return { y: drift + bob, rot: sway };
+  const u = Math.min(1, (t - fallAt) / FALL_TIME);
+  return { y: drift + bob + 0.75 * u * u, rot: sway + 38 * u * u };
 }

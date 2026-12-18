@@ -20,3 +20,26 @@ describe('flightTimeline', () => {
     expect(flightTimeline(5, 22, 0).phraseIndex).toBeNull();
   });
 });
+
+import { parcelPose, FALL_TIME, FLIGHT_TOTAL } from '../src/lib/flightTimeline';
+describe('parcelPose', () => {
+  const T = FLIGHT_TOTAL;
+  it('stays in view while flying, drifting slowly down', () => {
+    for (let t = 0; t < T - FALL_TIME; t += 0.25) {
+      const p = parcelPose(t, T);
+      expect(p.y).toBeGreaterThan(0.3);
+      expect(p.y).toBeLessThan(0.7);
+      expect(Math.abs(p.rot)).toBeLessThan(15);
+    }
+    expect(parcelPose(T - FALL_TIME, T).y).toBeGreaterThan(parcelPose(0, T).y);
+  });
+  it('falls out through the bottom at the end, accelerating', () => {
+    const a = parcelPose(T - FALL_TIME * 0.75, T).y, b = parcelPose(T - FALL_TIME * 0.5, T).y, c = parcelPose(T - FALL_TIME * 0.25, T).y;
+    expect(c - b).toBeGreaterThan(b - a);
+    expect(parcelPose(T, T).y).toBeGreaterThan(1.1);
+  });
+  it('leaves room for the fall after the last phrase', () => {
+    const lastPhraseEnd = T * 0.85;
+    expect(T - FALL_TIME).toBeGreaterThanOrEqual(lastPhraseEnd - 0.01);
+  });
+});
