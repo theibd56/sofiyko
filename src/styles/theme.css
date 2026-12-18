@@ -14,7 +14,7 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: #120d0b; transition: background .8s; }
-html, body, #root { height: 100%; }
+html, body { height: 100%; overflow: hidden; }
 body {
   background: transparent;
   color: #f6ecdf;
@@ -52,13 +52,11 @@ input { font: inherit; }
   mix-blend-mode: overlay;
 }
 .layer { position: absolute; inset: 0; }
-/* Safari 26 не смотрит на theme-color: строку состояния и нижнюю панель он красит
-   непрозрачным background-color фиксированного элемента у края. Такой элемент один —
-   #root; цвет — верх текущего экрана, градиент сверху — для того, что видно глазу. */
-#root { position: fixed; inset: 0; height: auto; overflow: hidden;
-  background-color: var(--chrome-top, #120d0b);
-  background-image: linear-gradient(var(--chrome-top, #120d0b) 0 50%, var(--chrome-bottom, #120d0b) 50% 100%);
-  transition: background-color .8s; }
+/* Ни одного position: fixed. Если к краю экрана прижат фиксированный элемент, Safari 26
+   ставит под строку состояния и нижнюю панель сплошную плашку (тёмные полосы).
+   Без них сцена уходит под строку состояния, а под нижней панелью виден фон html
+   с цветом низа экрана. */
+#root { position: absolute; inset: 0; overflow: hidden; }
 .hint {
   position: absolute; left: 0; right: 0; bottom: calc(var(--sab) + 18px); z-index: 20;
   text-align: center; font-family: var(--sans); font-size: 12px; letter-spacing: .06em;
@@ -270,22 +268,8 @@ input { font: inherit; }
 .letter-body.letter-measure { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
 .letter-body.letter-clone { position: absolute; left: 0; right: 0; overflow: hidden !important; max-height: none !important; box-shadow: none; }
 .letter-final { position: relative; }
-/* конверт: слои по z-index, 3D только у клапана и у сгибов листа */
-.env-rig, .env-float { position: absolute; inset: 0; }
-.env-back, .env-pocket, .env-flapwrap { position: absolute; }
-.env-back { border-radius: 5px;
-  background: repeating-linear-gradient(45deg, rgba(232,190,110,.32) 0 1.5px, transparent 1.5px 7px), linear-gradient(#8a2a20, #64170f);
-  box-shadow: 0 28px 60px rgba(0,0,0,.5), 0 0 70px rgba(255,200,120,.28); }
-.env-pocket { overflow: visible; filter: drop-shadow(0 -1px 1.5px rgba(80,50,20,.25)); }
-.env-flapwrap { perspective: 700px; pointer-events: none; }
-.env-flap { position: absolute; left: 0; right: 0; top: 0; height: var(--fh); transform-origin: 50% 0; transform-style: preserve-3d; }
-.flap-face { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.flap-face.out { filter: drop-shadow(0 2px 2px rgba(80,50,20,.25)); }
-.flap-face.in { transform: rotateX(180deg); }
-.env-seal { position: absolute; left: 50%; bottom: -16px; width: 38px; height: 38px; margin-left: -19px; transform: translateZ(.5px);
-  backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.env-seal-in { width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
-.env-hit { position: absolute; inset: 0; z-index: 2; background: none; border: 0; display: flex; align-items: flex-end; justify-content: center;
+.env-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.env-hit { position: absolute; inset: 0; z-index: 3; background: none; border: 0; display: flex; align-items: flex-end; justify-content: center;
   padding-bottom: calc(var(--sab) + 56px); }
 .env-tap { font: 500 12px var(--sans); letter-spacing: .14em; color: rgba(255,236,200,.85); }
 .packet { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; perspective: 1400px; }
