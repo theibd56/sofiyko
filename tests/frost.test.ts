@@ -18,3 +18,11 @@ describe('clearedFraction', () => {
     expect(Math.abs(half - 0.5)).toBeLessThan(0.05);
   });
 });
+
+import { REVEAL_AT, FALLBACK_REVEAL_POINTS } from '../src/scenes/frost';
+describe('how much wiping opens the window', () => {
+  it('needs more than half the glass (author: wiping ended too fast)', () => {
+    expect(REVEAL_AT).toBeGreaterThanOrEqual(0.55);
+    expect(FALLBACK_REVEAL_POINTS).toBeGreaterThanOrEqual(26);
+  });
+});

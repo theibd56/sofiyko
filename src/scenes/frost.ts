@@ -13,6 +13,11 @@ const R = Math.random;
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
 
 /** Доля очищенного эллипса в центре маски (u²/.1 + v²/.12 ≤ 1). Маска RGBA, белое = чисто. */
+/** Какая доля стекла должна быть протёрта, чтобы окно открылось. Было 0.33: заканчивалось слишком быстро. */
+export const REVEAL_AT = 0.58;
+/** То же для CSS-версии: сколько точек протирания. */
+export const FALLBACK_REVEAL_POINTS = 28;
+
 export function clearedFraction(mask: Uint8ClampedArray, w: number, h: number): number {
   let s = 0, n = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -236,7 +241,7 @@ export async function createFrostScene(canvas: HTMLCanvasElement, opts: FrostOpt
     return [x * MW, y * MH];
   };
 
-  let down = false, last: [number, number] = [0, 0], idle = 0, revealed = false, revealT = 0, notified = false;
+  let down = false, last: [number, number] = [0, 0], idle = 0, wiped = 0, revealed = false, revealT = 0, notified = false;
   const onDown = (e: PointerEvent) => {
     try { canvas.setPointerCapture(e.pointerId); } catch { /* синтетические события */ }
     if (revealed) return;
@@ -264,9 +269,10 @@ export async function createFrostScene(canvas: HTMLCanvasElement, opts: FrostOpt
   let raf = 0, lastT = 0, frameN = 0;
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame);
-    const dt = Math.min((now - (lastT || now)) / 1000, 0.05); lastT = now; idle += dt; frameN++;
+    const dt = Math.min((now - (lastT || now)) / 1000, 0.05); lastT = now; idle += dt; if (down) wiped += dt; frameN++;
 
-    if (!revealed && frameN % 6 === 0) { mg.fillStyle = 'rgba(0,0,0,.012)'; mg.fillRect(0, 0, MW, MH); dirty = true; }
+    // иней понемногу нарастает обратно; скорость не зависит от частоты кадров
+    if (!revealed && frameN % 6 === 0) { mg.fillStyle = `rgba(0,0,0,${Math.min(0.05, 0.12 * dt * 6).toFixed(4)})`; mg.fillRect(0, 0, MW, MH); dirty = true; }
 
     for (let i = runners.length - 1; i >= 0; i--) {
       const r = runners[i];
@@ -288,7 +294,7 @@ export async function createFrostScene(canvas: HTMLCanvasElement, opts: FrostOpt
     }
     if (dirty) { tMask.needsUpdate = true; dirty = false; }
 
-    if (!revealed && ((frameN % 15 === 0 && cleared() > 0.33) || idle > autoAfter)) { revealed = true; down = false; }
+    if (!revealed && ((frameN % 15 === 0 && cleared() > REVEAL_AT) || idle > autoAfter || wiped > 20)) { revealed = true; down = false; }
     if (revealed) {
       revealT += dt;
       uniforms.uReveal.value = clamp01(revealT / 2.2);

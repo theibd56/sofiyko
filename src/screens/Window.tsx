@@ -4,7 +4,7 @@ import { HINT_DELAY_MS, TEXT } from '../config';
 import { useIdle } from '../lib/useIdle';
 import type { Vault } from '../lib/vault';
 import SceneHost from '../scenes/SceneHost';
-import { createFrostScene, windowLayout, ASPECT } from '../scenes/frost';
+import { createFrostScene, windowLayout, ASPECT, FALLBACK_REVEAL_POINTS } from '../scenes/frost';
 import Hint from '../ui/Hint';
 
 export default function Window({ active, vault, onDone }: { active: boolean; vault: Vault; onDone: () => void }) {
@@ -79,7 +79,7 @@ function FrostFallback({ vault, onRevealed, onTouch }: { vault: Vault; onReveale
       const last = a[a.length - 1];
       if (last && Math.hypot(last.x - p.x, last.y - p.y) < 5) return a;
       const n = [...a, p].slice(-40);
-      if (n.length >= 14 && !done) { setDone(true); setTimeout(onRevealed, 1200); }
+      if (n.length >= FALLBACK_REVEAL_POINTS && !done) { setDone(true); setTimeout(onRevealed, 1200); }
       return n;
     });
   };
