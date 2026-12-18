@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { meltStep } from '../lib/melt';
 import { canvasTex, dropsTexture } from './frost';
+import { createBox3D } from './box3d';
 import { makeCanvas, prefersReducedMotion, type Quality, type SceneHandle, verifyGl } from './types';
 
 const MAXR = 8;   // капли, бегущие по льду
@@ -17,44 +18,6 @@ const R = Math.random;
 const BOX = { hx: 0.13, hy: 0.1 };
 const ICE = { hx: 0.205, hy: 0.175, r: 0.06 };
 const BOX_CY = 0.47; // центр коробки от низа экрана, доля высоты
-
-/** Крафтовая коробка в 3/4 для текстуры (прозрачный фон). */
-function boxTexture(): HTMLCanvasElement {
-  const W = 512, H = 400, c = makeCanvas(W, H), g = c.getContext('2d')!;
-  const top = 70;
-  // сплошной силуэт под гранями: на стыках сглаженных краёв не просвечивает фон
-  g.fillStyle = '#9c7247';
-  g.beginPath(); g.moveTo(40, top); g.lineTo(90, 8); g.lineTo(W - 10, 8); g.lineTo(W - 10, H - 70); g.lineTo(W - 60, H - 8); g.lineTo(40, H - 8); g.closePath(); g.fill();
-  // крышка
-  g.fillStyle = '#d8b183';
-  g.beginPath(); g.moveTo(40, top); g.lineTo(90, 8); g.lineTo(W - 10, 8); g.lineTo(W - 60, top); g.closePath(); g.fill();
-  // правый бок
-  g.fillStyle = '#8d6440';
-  g.beginPath(); g.moveTo(W - 60, top); g.lineTo(W - 10, 8); g.lineTo(W - 10, H - 70); g.lineTo(W - 60, H - 8); g.closePath(); g.fill();
-  // фронт
-  const fr = g.createLinearGradient(0, top, 0, H);
-  fr.addColorStop(0, '#c99f70'); fr.addColorStop(1, '#9c7247');
-  g.fillStyle = fr; g.fillRect(40, top, W - 100, H - top - 8);
-  // волокна
-  for (let i = 0; i < 900; i++) {
-    g.fillStyle = `rgba(70,40,15,${R() * 0.08})`;
-    const x = 40 + R() * (W - 100), y = top + R() * (H - top - 8);
-    g.fillRect(x, y, 1 + R() * 18, 1);
-  }
-  // скотч
-  g.fillStyle = 'rgba(236,218,178,.55)';
-  g.fillRect(40, top + 120, W - 100, 48);
-  g.beginPath(); g.moveTo(W - 60, top + 120); g.lineTo(W - 10, top + 62); g.lineTo(W - 10, top + 110); g.lineTo(W - 60, top + 168); g.fill();
-  // наклейка
-  g.save(); g.translate(84, top + 34); g.rotate(-0.04);
-  g.fillStyle = '#f3ece0'; g.fillRect(0, 0, 200, 62);
-  g.fillStyle = '#3a2a20'; g.font = '600 20px Inter, sans-serif'; g.fillText('ДАНАНГ → БРАТСК', 12, 28);
-  for (let x = 12; x < 188; x += 3 + (R() * 3 | 0)) g.fillRect(x, 38, R() < 0.5 ? 1 : 2, 14);
-  g.restore();
-  // ребро и тень
-  g.strokeStyle = 'rgba(60,35,15,.35)'; g.lineWidth = 2; g.strokeRect(40, top, W - 100, H - top - 8);
-  return c;
-}
 
 const FRAG = /* glsl */ `
 precision highp float;
@@ -99,10 +62,14 @@ vec3 behind(vec2 p, vec2 suv){
   col *= 1. - (.35 + .2 * uMelt) * smoothstep(.3, .0, length((p - vec2(0., gy)) * vec2(1.1, 6.)));
   vec2 bp = p - vec2(uShake * sin(uTime * 60.) * .004, -uDrop);
   vec2 buv = (bp / BOXH) * .5 + .5;
-  if (buv.x > 0. && buv.x < 1. && buv.y > 0. && buv.y < 1.) {
-    vec4 b = texture2D(uBox, buv);
-    col = col * (1. - b.a) + b.rgb;
-  }
+  // читаем текстуру вне условия: внутри ветки на её границе у GPU нет производных,
+  // он берёт самый мелкий mip-уровень — отсюда тонкие линии по краям коробки
+  vec4 b = texture2D(uBox, clamp(buv, 0., 1.));
+  float inside = step(0., buv.x) * step(buv.x, 1.) * step(0., buv.y) * step(buv.y, 1.);
+  b *= inside;
+  // буфер 3D-коробки линейный и с premultiplied alpha: переводим цвет в sRGB
+  b.rgb = b.a > .001 ? pow(b.rgb / b.a, vec3(1. / 2.2)) * b.a : vec3(0.);
+  col = col * (1. - b.a) + b.rgb;
   return col;
 }
 
@@ -203,17 +170,15 @@ export async function createIceScene(canvas: HTMLCanvasElement, opts: { onMelted
 
   const heatC = makeCanvas(HEAT, HEAT), hg = heatC.getContext('2d')!;
   hg.fillStyle = '#000'; hg.fillRect(0, 0, HEAT, HEAT);
-  const tBox = canvasTex(boxTexture(), false);
-  // края коробки смешиваются с фоном, а не с чёрными прозрачными пикселями (иначе тёмные полоски по контуру)
-  tBox.premultiplyAlpha = true;
-  tBox.colorSpace = THREE.NoColorSpace;
+  const box3d = createBox3D(renderer, 640, Math.round(640 * BOX.hy / BOX.hx));
+  box3d.render(0);
   const tHeat = canvasTex(heatC, false, false);
   const tDrops = canvasTex(dropsTexture(700), true, false);
 
   const uniforms = {
     uRes: { value: new THREE.Vector2() }, uTime: { value: 0 }, uMelt: { value: 0 }, uHold: { value: 0 },
     uWet: { value: 0 }, uShake: { value: 0 }, uDrop: { value: 0 }, uSnow: { value: 1 }, uFinger: { value: new THREE.Vector2(0, 0) },
-    uBox: { value: tBox }, uHeat: { value: tHeat }, uDrops: { value: tDrops },
+    uBox: { value: box3d.texture }, uHeat: { value: tHeat }, uDrops: { value: tDrops },
     uRun: { value: Array.from({ length: MAXR }, () => new THREE.Vector3()) },
     uFall: { value: Array.from({ length: MAXF }, () => new THREE.Vector3()) },
   };
@@ -321,6 +286,7 @@ export async function createIceScene(canvas: HTMLCanvasElement, opts: { onMelted
     uniforms.uFinger.value.set(finger.x, finger.y);
     for (let i = 0; i < MAXR; i++) { const r = runners[i]; uniforms.uRun.value[i].set(r ? r.x : 0, r ? r.y : 0, r ? r.r : 0); }
     for (let i = 0; i < MAXF; i++) { const f = falls[i]; uniforms.uFall.value[i].set(f ? f.x : 0, f ? f.y : 0, f ? f.r : 0); }
+    box3d.render(uniforms.uTime.value);
     renderer.render(scene, cam);
   };
 
@@ -339,7 +305,8 @@ export async function createIceScene(canvas: HTMLCanvasElement, opts: { onMelted
     dispose() {
       cancelAnimationFrame(raf); raf = 0;
       ro.disconnect();
-      [tBox, tHeat, tDrops].forEach((t) => t.dispose());
+      [tHeat, tDrops].forEach((t) => t.dispose());
+      box3d.dispose();
       mat.dispose(); geo.dispose(); renderer.dispose(); renderer.forceContextLoss();
     },
   };
