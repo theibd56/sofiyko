@@ -22,6 +22,9 @@ const BOX_CY = 0.47; // центр коробки от низа экрана, д
 function boxTexture(): HTMLCanvasElement {
   const W = 512, H = 400, c = makeCanvas(W, H), g = c.getContext('2d')!;
   const top = 70;
+  // сплошной силуэт под гранями: на стыках сглаженных краёв не просвечивает фон
+  g.fillStyle = '#9c7247';
+  g.beginPath(); g.moveTo(40, top); g.lineTo(90, 8); g.lineTo(W - 10, 8); g.lineTo(W - 10, H - 70); g.lineTo(W - 60, H - 8); g.lineTo(40, H - 8); g.closePath(); g.fill();
   // крышка
   g.fillStyle = '#d8b183';
   g.beginPath(); g.moveTo(40, top); g.lineTo(90, 8); g.lineTo(W - 10, 8); g.lineTo(W - 60, top); g.closePath(); g.fill();
@@ -98,7 +101,7 @@ vec3 behind(vec2 p, vec2 suv){
   vec2 buv = (bp / BOXH) * .5 + .5;
   if (buv.x > 0. && buv.x < 1. && buv.y > 0. && buv.y < 1.) {
     vec4 b = texture2D(uBox, buv);
-    col = mix(col, b.rgb, b.a);
+    col = col * (1. - b.a) + b.rgb;
   }
   return col;
 }
@@ -153,7 +156,7 @@ void main(){
     dn = mix(dn, (dr.rg - .5) * 2., dew * (1. - dv));
     dv = max(dv, dew);
 
-    vec2 refr = clamp(grad * .0018, -.025, .025) * a + dn * .015 * dv;
+    vec2 refr = clamp(grad * .0011, -.014, .014) * a + dn * .01 * dv;
     vec3 seen = behind(p + refr, suv);
     float frosty = clamp((.62 + .35 * fbm(p * 30.)) * (1. - uMelt * .6) * smoothstep(.1, .7, t), 0., 1.);
     vec3 iceTint = mix(vec3(.78,.88,1.), vec3(.9,.95,1.02), t);
@@ -201,6 +204,8 @@ export async function createIceScene(canvas: HTMLCanvasElement, opts: { onMelted
   const heatC = makeCanvas(HEAT, HEAT), hg = heatC.getContext('2d')!;
   hg.fillStyle = '#000'; hg.fillRect(0, 0, HEAT, HEAT);
   const tBox = canvasTex(boxTexture(), false);
+  // края коробки смешиваются с фоном, а не с чёрными прозрачными пикселями (иначе тёмные полоски по контуру)
+  tBox.premultiplyAlpha = true;
   tBox.colorSpace = THREE.NoColorSpace;
   const tHeat = canvasTex(heatC, false, false);
   const tDrops = canvasTex(dropsTexture(700), true, false);
