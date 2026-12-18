@@ -159,7 +159,11 @@ function Folded({ W, h, face, unfold, go }: { W: number; h: number; face: ReactN
 function Face({ content, offset, h, shade = null }: { content: ReactNode; offset: number; h: number; shade?: number | null }) {
   return (
     <div className="fold-face" aria-hidden>
-      <div className="letter-body letter-clone" style={{ height: h, top: -offset }}>{content}</div>
+      <div className="letter-body letter-clone" style={{ height: h, top: -offset }}>
+        {content}
+        {/* следы сгибов видны уже во время раскрытия */}
+        <div className="letter-creases" aria-hidden />
+      </div>
       {shade !== null && (
         <motion.div className="fold-shade" initial={{ opacity: 0.6 }} animate={{ opacity: 0 }} transition={{ delay: shade + 0.25, duration: 0.7 }} />
       )}

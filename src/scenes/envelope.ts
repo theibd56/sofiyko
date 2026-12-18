@@ -170,13 +170,14 @@ export function createEnvelope(canvas: HTMLCanvasElement, letterAspect: number, 
   const pocketGeo = keep(shapeGeo([[-W / 2, H / 2], [0, H / 2 - V], [W / 2, H / 2], [W / 2, -H / 2], [-W / 2, -H / 2]], -W / 2, -H / 2, W, H));
   const pocketMap = keep(pocketTex());
   const pocket = new THREE.Mesh(pocketGeo, std({ map: pocketMap, side: THREE.DoubleSide }));
-  pocket.position.z = 0.03;
+  // слои разнесены с запасом: на iPhone буфер глубины грубее, близкие слои «просвечивают»
+  pocket.position.z = 0.09;
   pocket.castShadow = true; pocket.receiveShadow = true;
   env.add(pocket);
 
   // клапан на петле вдоль верхнего края
   const hinge = new THREE.Group();
-  hinge.position.set(0, H / 2, 0.034);
+  hinge.position.set(0, H / 2, 0.1);
   env.add(hinge);
   const tip = 0.06;
   const flapPts: [number, number][] = [[-W / 2, 0], [W / 2, 0], [tip, -FH + tip * 0.6], [0, -FH], [-tip, -FH + tip * 0.6]];
@@ -207,7 +208,7 @@ export function createEnvelope(canvas: HTMLCanvasElement, letterAspect: number, 
     lh = Math.min(lw / a, H - 0.14);
     letterY0 = -H / 2 + 0.07 + lh / 2;
     letter.scale.set(lw, lh, 1);
-    letter.position.set(0, letterY0, 0.015);
+    letter.position.set(0, letterY0, 0.04);
   };
   setAspect(letterAspect);
   letter.castShadow = true; letter.receiveShadow = true;
@@ -221,6 +222,8 @@ export function createEnvelope(canvas: HTMLCanvasElement, letterAspect: number, 
     // конверт занимает ~80% ширины экрана
     const dist = (W / 0.8) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect);
     cam.position.set(0, 0, dist);
+    // узкий диапазон глубины — точнее буфер глубины
+    cam.near = Math.max(0.1, dist - 4); cam.far = dist + 4;
     cam.lookAt(0, 0, 0);
     cam.updateProjectionMatrix();
   };
@@ -257,7 +260,10 @@ export function createEnvelope(canvas: HTMLCanvasElement, letterAspect: number, 
       sealMat.opacity = sealSide.opacity = 1 - ease(seg(t, 0.2, 0.45));
       seal.visible = t < 0.45;
       // клапан: вперёд и вверх через петлю, в конце чуть заваливается назад
-      hinge.rotation.x = -Math.PI * 1.04 * ease(seg(t, 0.3, 1.25));
+      const fo = ease(seg(t, 0.3, 1.25));
+      hinge.rotation.x = -Math.PI * 1.04 * fo;
+      // петля — у задней стенки: открытый клапан уходит за лист, а не режет его полосой
+      hinge.position.z = 0.1 - 0.095 * fo;
       // лист поднимается из кармана
       const up = easeOut(seg(t, 1.1, 2.05));
       letter.position.y = letterY0 + up * (H * 0.5 + lh * 0.62 - (letterY0 + H / 2) + 0.1);
@@ -267,7 +273,7 @@ export function createEnvelope(canvas: HTMLCanvasElement, letterAspect: number, 
       env.rotation.z = away * 0.12;
       const fly = ease(seg(t, 2.0, 2.9));
       letter.position.y = letter.position.y * (1 - fly);
-      letter.position.z = 0.015 + fly * 0.6;
+      letter.position.z = 0.04 + fly * 0.6;
     }
     renderer.render(scene, cam);
   };
@@ -277,7 +283,7 @@ export function createEnvelope(canvas: HTMLCanvasElement, letterAspect: number, 
     open() { if (openedAt < 0) openedAt = performance.now(); },
     setAspect,
     letterPx() {
-      const z = 0.615, d = cam.position.z;
+      const z = 0.64, d = cam.position.z;
       const visW = 2 * Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * cam.aspect * (d - z);
       return (lw / visW) * vw;
     },
