@@ -8,21 +8,25 @@ export async function renderCard(cert: Certificate): Promise<Blob> {
   const g = c.getContext('2d')!;
   g.fillStyle = '#16100b'; g.fillRect(0, 0, W, H);
   const x = 90, y = 120, w = W - 180, h = 640, r = 44;
-  const grad = g.createLinearGradient(x, y, x + w, y + h);
-  grad.addColorStop(0, '#f6dc97'); grad.addColorStop(0.45, '#e3b45c'); grad.addColorStop(1, '#b27a2c');
-  g.fillStyle = grad;
+  // карта в стиле «Золотого яблока»: чёрный пластик, золотые буквы
+  const base = g.createLinearGradient(x, y, x + w, y + h);
+  base.addColorStop(0, '#1b1714'); base.addColorStop(0.6, '#0b0908'); base.addColorStop(1, '#15110d');
+  g.fillStyle = base;
   g.beginPath(); g.roundRect(x, y, w, h, r); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.18)';
-  g.beginPath(); g.ellipse(x + w * 0.25, y + 40, w * 0.5, 120, -0.2, 0, Math.PI * 2); g.fill();
-  g.fillStyle = '#3a2208';
-  g.font = '600 64px "Cormorant Garamond", Georgia, serif';
-  g.fillText('Золотое яблоко', x + 60, y + 130);
-  g.font = '600 120px "Cormorant Garamond", Georgia, serif';
-  g.fillText(`${cert.amount.toLocaleString('ru-RU')} ₽`, x + 60, y + 290);
+  g.strokeStyle = 'rgba(255,222,150,.25)'; g.lineWidth = 3; g.stroke();
+  const gold = g.createLinearGradient(0, y, 0, y + h);
+  gold.addColorStop(0, '#fff1c2'); gold.addColorStop(0.5, '#d9a948'); gold.addColorStop(1, '#f3d68c');
+  g.fillStyle = gold;
   g.font = '500 34px Inter, sans-serif';
-  g.globalAlpha = 0.75; g.fillText('НОМЕР', x + 60, y + 410); g.fillText('PIN', x + 60, y + 530); g.globalAlpha = 1;
-  g.font = '600 56px Inter, sans-serif';
-  g.fillText(cert.number, x + 60, y + 470);
+  g.fillText('П О Д А Р О Ч Н А Я   К А Р Т А', x + 60, y + 90);
+  g.font = '600 96px "Cormorant Garamond", Georgia, serif'; g.textAlign = 'right';
+  g.fillText(`${cert.amount.toLocaleString('ru-RU')} ₽`, x + w - 60, y + 110); g.textAlign = 'left';
+  g.font = '500 44px Inter, sans-serif';
+  g.fillText('З О Л О Т О Е   Я Б Л О К О', x + 60, y + 230);
+  g.font = '500 30px Inter, sans-serif';
+  g.globalAlpha = 0.7; g.fillText('НОМЕР', x + 60, y + 380); g.fillText('PIN', x + 60, y + 520); g.globalAlpha = 1;
+  g.fillStyle = '#fbe7b4'; g.font = '600 60px Inter, sans-serif';
+  g.fillText(cert.number, x + 60, y + 450);
   g.fillText(cert.pin, x + 60, y + 590);
   if (cert.barcode) {
     try {
