@@ -13,6 +13,7 @@ import Flight from './screens/Flight';
 import Blizzard from './screens/Blizzard';
 import VoiceModal from './screens/VoiceModal';
 import Door from './screens/Door';
+import { applyChrome } from './lib/chrome';
 
 const DEV_SCREEN = import.meta.env.DEV ? (new URLSearchParams(location.search).get('screen') as ScreenId | null) : null;
 
@@ -35,6 +36,9 @@ export default function App() {
     else { clearAll(); location.reload(); }
   }, [saved.date]);
   useEffect(() => { if (state.screen === 'opened') void loadSaved(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // фон под панелями Safari и цвет панели под текущий экран
+  useEffect(() => { applyChrome(state.screen); }, [state.screen]);
 
   const advance = useCallback(() => {
     if (pending) return;
