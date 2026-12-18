@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { motion, useAnimationControls } from 'motion/react';
 import { TEXT } from '../config';
-import { maskDate, isCompleteDate } from '../lib/dateMask';
+import { maskDate, isCompleteDate, isRealDate } from '../lib/dateMask';
 import { openVault, type Vault } from '../lib/vault';
 import { saveDate, clearAll } from '../lib/storage';
 import Parcel, { Label } from '../ui/Parcel';
@@ -11,6 +11,7 @@ type Phase = 'input' | 'checking' | 'network' | 'insecure' | 'success';
 export default function Entry({ onUnlocked, autoDate }: { onUnlocked: (v: Vault) => void; autoDate: string | null }) {
   const [value, setValue] = useState('');
   const [phase, setPhase] = useState<Phase>(autoDate ? 'checking' : 'input');
+  const [badDate, setBadDate] = useState(false);
   const [errors, setErrors] = useState(0);
   const [track, setTrack] = useState<string | null>(null);
   const [auto, setAuto] = useState(!!autoDate);
@@ -46,10 +47,19 @@ export default function Entry({ onUnlocked, autoDate }: { onUnlocked: (v: Vault)
     if (phase !== 'input') return;
     const m = maskDate(raw);
     setValue(m);
-    if (isCompleteDate(m)) { inputRef.current?.blur(); void check(m); }
+    setBadDate(false);
+    if (!isCompleteDate(m)) return;
+    if (!isRealDate(m)) {
+      setBadDate(true);
+      void shake.start({ x: [0, -12, 10, -7, 4, 0], transition: { duration: 0.35 } });
+      setTimeout(() => setValue(''), 350);
+      return;
+    }
+    inputRef.current?.blur();
+    void check(m);
   };
 
-  const hint = errors > 0 ? TEXT.entryHints[Math.min(errors, 3) - 1] : null;
+  const hint = badDate ? TEXT.entryBadDate : errors > 0 ? TEXT.entryHints[Math.min(errors, 3) - 1] : null;
 
   return (
     <div className="screen entry">
@@ -94,7 +104,7 @@ export default function Entry({ onUnlocked, autoDate }: { onUnlocked: (v: Vault)
         <div className="entry-status">
           {phase === 'checking' && !auto && <span className="dim">{TEXT.entryChecking}</span>}
           {phase === 'input' && hint && (
-            <motion.span key={errors} className="entry-hint" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+            <motion.span key={badDate ? 'bad' : errors} className="entry-hint" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
               {hint}
             </motion.span>
           )}

@@ -62,4 +62,17 @@ describe('Entry', () => {
     expect(localStorage.getItem('posylka.date')).toBe('08.06.2026');
     expect(screen.queryByText(TEXT.entryHints[0])).toBeNull();
   });
+  it('an impossible calendar date is not checked: says so and clears', async () => {
+    render(<Entry onUnlocked={vi.fn()} autoDate={null} />);
+    type('31042026');
+    await screen.findByText(TEXT.entryBadDate);
+    expect(openVault).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
+    expect(screen.queryByText(TEXT.entryHints[0])).toBeNull();
+  });
+  it('junk digits never reach the field', () => {
+    render(<Entry onUnlocked={vi.fn()} autoDate={null} />);
+    type('99');
+    expect(screen.getByRole('textbox')).toHaveValue('');
+  });
 });
