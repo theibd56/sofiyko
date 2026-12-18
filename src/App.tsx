@@ -101,6 +101,8 @@ export default function App() {
         />
       )}
       <Grain />
+      <div className="edge edge-top" aria-hidden />
+      <div className="edge edge-bottom" aria-hidden />
     </>
   );
 }

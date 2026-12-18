@@ -12,6 +12,9 @@ describe('applyChrome', () => {
     const [top, bottom] = CHROME.window;
     expect(document.querySelector('meta[name="theme-color"]')!.getAttribute('content')).toBe(top);
     expect(document.documentElement.style.background).toContain('linear-gradient');
+    // Safari 26 не смотрит на theme-color: красит панели по фиксированным полоскам у краёв
+    expect(document.documentElement.style.getPropertyValue('--chrome-top')).toBe(top);
+    expect(document.documentElement.style.getPropertyValue('--chrome-bottom')).toBe(bottom);
     expect(top).toBe('#d8d0cc');
     expect(bottom).toBe('#d8d0cc');
   });

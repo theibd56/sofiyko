@@ -18,6 +18,10 @@ export function applyChrome(screen: ScreenId): void {
   const [top, bottom] = CHROME[screen];
   const html = document.documentElement;
   html.style.background = `linear-gradient(${top} 0 50%, ${bottom} 50% 100%) ${bottom}`;
+  // Safari 26 игнорирует theme-color и красит панели по непрозрачному фону фиксированных
+  // элементов у краёв экрана: им служат полоски .edge (см. App)
+  html.style.setProperty('--chrome-top', top);
+  html.style.setProperty('--chrome-bottom', bottom);
   let meta = document.querySelector('meta[name="theme-color"]');
   if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'theme-color'); document.head.appendChild(meta); }
   meta.setAttribute('content', top);
