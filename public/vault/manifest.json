@@ -1,18 +1,18 @@
 {
-  "salt": "ETEmncvz/qET/gEj7hi9BQ==",
+  "salt": "NamZq05lirxWgE9UHvtS8w==",
   "iterations": 300000,
   "files": {
     "data": {
-      "iv": "UBI4Jmafry9HzLHU",
+      "iv": "YAS8KFWKqWCovCa0",
       "type": "application/json",
-      "size": 1532,
-      "sha256": "3603179e6d7f3dd0272a33d0a223157c62004c6ed79978017cd20f1783f44117"
+      "size": 1531,
+      "sha256": "66ac37508253c50ba0edeed267ba0df2753564be49a8e62ec4731b4ce5a0f65c"
     },
     "photo": {
-      "iv": "tYO7uffZ+7iQ/Y8N",
-      "type": "image/svg+xml",
-      "size": 1548,
-      "sha256": "149392c848c6bb7efa4bebfb654ec8dda5ea2b648d6ef621bd6d351cd59116f8"
+      "iv": "XMZtN0eiRuhSpVvu",
+      "type": "image/webp",
+      "size": 236302,
+      "sha256": "8c07861880b3c315607d635ad007f79141fa6d233326848de8bc801991c4a946"
     }
   }
 }
