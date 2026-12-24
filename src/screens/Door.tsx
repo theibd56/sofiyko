@@ -10,7 +10,7 @@ import { createBowScene, type BowHandle } from '../scenes/bow';
 import Hint from '../ui/Hint';
 import Parcel from '../ui/Parcel';
 import Letter from './Letter';
-import Certificate from './Certificate';
+import GiftChoice from './GiftChoice';
 
 type Phase = 'bow' | 'envelope' | 'letter' | 'cert';
 
@@ -69,7 +69,7 @@ export default function Door({ active, vault, finaleOnly }: { active: boolean; v
               {TEXT.finale}
             </motion.h2>
             <motion.div initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.2, duration: 1, ease: [0.2, 0.8, 0.2, 1] }}>
-              <Certificate cert={vault.certificate} unlocked={unlocked} msLeft={msUntilUnlock(now)} test={test} />
+              <GiftChoice vault={vault} unlocked={unlocked} msLeft={msUntilUnlock(now)} test={test} />
             </motion.div>
           </motion.div>
         )}

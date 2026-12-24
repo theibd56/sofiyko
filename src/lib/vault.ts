@@ -11,6 +11,8 @@ export interface Vault {
   letter: string;
   phrases: string[];
   certificate: Certificate;
+  /** Telegram username автора без @: туда уходит выбранный подарок */
+  telegram?: string;
 }
 export type VaultResult = { ok: true; vault: Vault } | { ok: false; reason: 'wrong-date' | 'network' | 'insecure' };
 
