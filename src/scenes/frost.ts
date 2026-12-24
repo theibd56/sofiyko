@@ -32,7 +32,7 @@ export function clearedFraction(mask: Uint8ClampedArray, w: number, h: number): 
 /** Геометрия окна в CSS-пикселях: центр x, центр y (сверху), полуширина, полувысота. */
 export function windowLayout(W: number, H: number) {
   const hw = Math.min(W * 0.37, H * 0.22);
-  return { cx: W / 2, cy: H * 0.44, hw, hh: hw * ASPECT };
+  return { cx: W / 2, cy: H * 0.505, hw, hh: hw * ASPECT };
 }
 
 function frostTexture(): HTMLCanvasElement {

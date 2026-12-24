@@ -4,7 +4,6 @@ import { TEXT } from '../config';
 import { fmtCountdown } from '../lib/lock';
 import { getGift, saveGift, type Gift } from '../lib/storage';
 import type { Vault } from '../lib/vault';
-import Certificate from './Certificate';
 
 export const GIFTS: { id: Gift; name: string; note: string }[] = [
   { id: 'zy', name: 'Золотое яблоко', note: 'подарочный сертификат' },
@@ -13,11 +12,12 @@ export const GIFTS: { id: Gift; name: string; note: string }[] = [
 ];
 
 export const tgLink = (user: string, gift: Gift) =>
-  `https://t.me/${user.replace(/^@/, '')}?text=${encodeURIComponent(`Выбираю ${GIFTS.find((g) => g.id === gift)!.name} 🎁`)}`;
+  `https://t.me/${user.replace(/^@/, '')}?text=${encodeURIComponent(`${TEXT.giftMessage}${GIFTS.find((g) => g.id === gift)!.name} 🎁`)}`;
 
 /**
  * Финал: до открытия — три закрытых подарка и таймер (что внутри, не видно).
- * После — выбор из трёх; «Золотое яблоко» показывает карту, подписки — кнопку написать автору.
+ * После — выбор из трёх и кнопка написать автору: в чат уже вставлен текст с выбранным подарком.
+ * Номер и PIN сертификата сайт не показывает, автор пришлёт их сам.
  * Не выбрала ничего — подарком остаётся сертификат.
  */
 export default function GiftChoice({ vault, unlocked, msLeft, test }: { vault: Vault; unlocked: boolean; msLeft: number; test: boolean }) {
@@ -60,11 +60,7 @@ export default function GiftChoice({ vault, unlocked, msLeft, test }: { vault: V
         </motion.div>
       ) : (
         <motion.div key={gift} className="gift-wrap" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} transition={{ duration: 0.35 }}>
-          {gift === 'zy' ? (
-            <Certificate cert={vault.certificate} unlocked msLeft={0} test={test} />
-          ) : (
-            <Chosen gift={gift} telegram={vault.telegram} test={test} />
-          )}
+          <Chosen gift={gift} telegram={vault.telegram} test={test} />
           <button className="gift-other" onClick={() => pick(null)}>{TEXT.giftOther}</button>
         </motion.div>
       )}
@@ -72,7 +68,7 @@ export default function GiftChoice({ vault, unlocked, msLeft, test }: { vault: V
   );
 }
 
-function Chosen({ gift, telegram, test }: { gift: Exclude<Gift, 'zy'>; telegram?: string; test: boolean }) {
+function Chosen({ gift, telegram, test }: { gift: Gift; telegram?: string; test: boolean }) {
   const g = GIFTS.find((x) => x.id === gift)!;
   return (
     <>

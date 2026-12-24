@@ -40,7 +40,7 @@ export default function Window({ active, vault, onDone }: { active: boolean; vau
     <div className="screen window-screen">
       <SceneHost create={create} active={active} fallback={<FrostFallback vault={vault} onRevealed={onRevealed} onTouch={reset} />} />
       <div className="ghost" style={{ left: L.cx, top: L.cy, opacity: hint ? 1 : 0 }}><i className={hint ? 'on' : ''} /></div>
-      <p className="window-cap" style={{ top: L.cy + L.hh * 1.3 + 18, opacity: revealed ? 0.85 : 1 }}>{TEXT.window}</p>
+      <p className="window-cap" style={{ bottom: size.h - (L.cy - L.hh * 1.17) + 16, opacity: revealed ? 0.85 : 1 }}>{TEXT.window}</p>
       <Hint text={TEXT.windowHint} show={hint} />
       <AnimatePresence>
         {showNext && active && (

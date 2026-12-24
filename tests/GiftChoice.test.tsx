@@ -31,12 +31,13 @@ describe('GiftChoice', () => {
     fireEvent.click(screen.getByText('ChatGPT Plus'));
     expect(getGift()).toBe('gpt');
     expect(await screen.findByRole('link', { name: TEXT.giftTell })).toHaveAttribute('href', tgLink('someone', 'gpt'));
-    expect(tgLink('@someone', 'gpt')).toBe(`https://t.me/someone?text=${encodeURIComponent('Выбираю ChatGPT Plus 🎁')}`);
+    expect(tgLink('@someone', 'gpt')).toBe(`https://t.me/someone?text=${encodeURIComponent('Я выбрала подарок: ChatGPT Plus 🎁')}`);
   });
-  it('choosing Golden Apple shows the certificate; can go back', async () => {
-    render(<GiftChoice vault={vault} unlocked msLeft={0} test={false} />);
+  it('choosing Golden Apple offers a message and never shows the number or PIN; can go back', async () => {
+    const { container } = render(<GiftChoice vault={vault} unlocked msLeft={0} test={false} />);
     fireEvent.click(screen.getByText('Золотое яблоко'));
-    expect((await screen.findAllByText('1234 5678 9012')).length).toBeGreaterThan(0);
+    expect(await screen.findByRole('link', { name: TEXT.giftTell })).toHaveAttribute('href', tgLink('someone', 'zy'));
+    for (const s of ['1234 5678 9012', '4321', '3 000']) expect(container.textContent).not.toContain(s);
     fireEvent.click(screen.getByText(TEXT.giftOther));
     expect(getGift()).toBeNull();
   });
