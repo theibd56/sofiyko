@@ -284,21 +284,27 @@ input { font: inherit; }
   background: linear-gradient(#f3ead6, #e8dbc0); box-shadow: inset 0 0 24px rgba(140,100,50,.22); }
 .fold-panel.top .fold-back { box-shadow: inset 0 0 24px rgba(140,100,50,.22), 0 6px 16px rgba(0,0,0,.25); }
 .fold-shade { position: absolute; inset: 0; background: linear-gradient(rgba(60,40,20,.55), rgba(60,40,20,.15)); pointer-events: none; }
-.letter-body { position: relative; max-height: calc(100vh - var(--sat) - var(--sab) - 40px); overflow: auto; padding: 30px 26px 26px 34px; border-radius: 2px;
+.letter-body { position: relative; --row: 34px; --rule-y: -12px; max-height: calc(100vh - var(--sat) - var(--sab) - 40px); max-height: calc(100dvh - var(--sat) - var(--sab) - 40px); overflow: auto; padding: 30px 26px 26px 34px; border-radius: 2px;
   background:
     linear-gradient(90deg, transparent 22px, rgba(190,70,60,.22) 22px 23.5px, transparent 23.5px),
-    repeating-linear-gradient(180deg, transparent 0 33px, rgba(70,100,150,.13) 33px 34px),
+    repeating-linear-gradient(180deg, transparent 0 calc(var(--row) - 1px), rgba(70,100,150,.13) calc(var(--row) - 1px) var(--row)),
     radial-gradient(130% 90% at 25% 0%, rgba(255,255,255,.6), transparent 55%),
     radial-gradient(90% 60% at 100% 100%, rgba(150,110,60,.18), transparent 60%),
     url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' seed='3'/><feColorMatrix values='0 0 0 0 .42  0 0 0 0 .33  0 0 0 0 .2  0 0 0 .14 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>"),
     linear-gradient(#fbf5e8, #f1e6cf);
   background-attachment: local;
-  background-position: 0 0, 0 -12px, 0 0, 0 0, 0 0, 0 0;
+  background-position: 0 0, 0 var(--rule-y), 0 0, 0 0, 0 0, 0 0;
   box-shadow: 0 26px 50px rgba(0,0,0,.5), inset 0 0 0 1px rgba(150,120,80,.18), inset 0 0 30px rgba(170,130,80,.18); }
 .letter-date { font: 500 22px/1 var(--hand); text-align: right; opacity: .75; margin-bottom: 8px; }
-.letter-text p { font-family: var(--hand); font-weight: 500; font-size: 26px; line-height: 34px; margin-bottom: 34px; }
+.letter-text p { font-family: var(--hand); font-weight: 500; font-size: 26px; line-height: var(--row); margin-bottom: var(--row); }
 .letter-text p:last-child { margin-bottom: 0; }
 .letter-actions { display: flex; justify-content: center; margin-top: 26px; }
+/* невысокий экран (iPhone с панелями Safari): почерк мельче, чтобы кнопка была видна без прокрутки */
+@media (max-height: 760px) {
+  .letter-body { --row: 29px; --rule-y: -2px; }
+  .letter-text p { font-size: 23px; }
+  .letter-actions { margin-top: 18px; }
+}
 .letter-creases { position: absolute; inset: 0; pointer-events: none; border-radius: 2px;
   background:
     linear-gradient(180deg, transparent calc(33.3% - 6px), rgba(255,255,255,.55) calc(33.3% - 1px), rgba(110,80,40,.22) 33.3%, transparent calc(33.3% + 7px)),

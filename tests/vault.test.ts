@@ -24,7 +24,7 @@ describe('openVault', () => {
     const r = await openVault('08.06.2026');
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.vault.letter.startsWith('С Новым годом!')).toBe(true);
+    expect(r.vault.letter.startsWith('Солнце, я знаю')).toBe(true);
     expect(r.vault.phrases.length).toBe(4);
     expect(r.vault.photo).toBeTruthy();
   }, 20000);
