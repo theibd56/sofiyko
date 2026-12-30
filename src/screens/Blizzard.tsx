@@ -50,10 +50,6 @@ export default function Blizzard({ active, vault, onDone, onListen }: {
       <AnimatePresence>
         {melted && active && (
           <motion.div className="bottom blizzard-actions" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.3 }}>
-            <button className="btn gold listen" onClick={onListen}>
-              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden><path fill="currentColor" d="M8 5v14l11-7z" /></svg>
-              {TEXT.listen}
-            </button>
             <button className="btn" onClick={onDone}>{TEXT.next}</button>
           </motion.div>
         )}
